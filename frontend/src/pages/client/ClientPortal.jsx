@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
-import { apiRequest, calcShippingFee, formatVND } from '../../services/api';
+import { calcShippingFee, formatVND } from '../../services/api';
+import { deliveryService } from '../../services/deliveryService';
 
 const STEP_MAP = {
 	PENDING: 1,
@@ -11,6 +12,7 @@ const STEP_MAP = {
 };
 
 const INITIAL_FORM = {
+	customerId: '',
 	senderName: '',
 	senderPhone: '',
 	pickupAddress: '',
@@ -24,7 +26,7 @@ const INITIAL_FORM = {
 	codAmount: 0
 };
 
-export default function ClientPortal({ deliveries, dataSource, apiMode, onRefresh, notify }) {
+export default function ClientPortal({ deliveries, customers = [], dataSource, apiMode, onRefresh, notify }) {
 	const [trackInput, setTrackInput] = useState('');
 	const [trackedOrder, setTrackedOrder] = useState(undefined);
 	const [form, setForm] = useState(INITIAL_FORM);
@@ -47,9 +49,25 @@ export default function ClientPortal({ deliveries, dataSource, apiMode, onRefres
 		setTrackedOrder(found || null);
 	}
 
+	function handleSelectCustomer(cid) {
+		const found = customers.find((c) => String(c.id) === String(cid));
+		if (found) {
+			setForm((prev) => ({
+				...prev,
+				customerId: found.id,
+				senderName: found.name || '',
+				senderPhone: found.phone || '',
+				pickupAddress: found.defaultAddress || ''
+			}));
+		} else {
+			setForm((prev) => ({ ...prev, customerId: '' }));
+		}
+	}
+
 	async function handleCreateDelivery(e) {
 		e.preventDefault();
 		const payload = {
+			customerId: form.customerId ? Number(form.customerId) : null,
 			senderName: form.senderName,
 			senderPhone: form.senderPhone,
 			pickupAddress: form.pickupAddress,
@@ -65,11 +83,7 @@ export default function ClientPortal({ deliveries, dataSource, apiMode, onRefres
 		};
 
 		try {
-			const { data, source } = await apiRequest('delivery', 'deliveries', {
-				method: 'POST',
-				body: payload,
-				mode: apiMode
-			});
+			const { data, source } = await deliveryService.create(payload, apiMode);
 			notify(`Đã tạo vận đơn ${data.trackingCode || '#' + data.id} (${source.toUpperCase()})`);
 			setForm(INITIAL_FORM);
 			setTrackedOrder(data);
@@ -267,6 +281,26 @@ export default function ClientPortal({ deliveries, dataSource, apiMode, onRefres
 							</div>
 
 							<div className="logi-grid-form">
+								<div className="field logi-span-full">
+									<label className="field__label" htmlFor="f-customer-id">
+										Chọn Khách hàng / Shop (Customer Service :8084 — tự động điền thông tin người gửi)
+									</label>
+									<select
+										className="field__control field__control--select"
+										style={{ height: '3rem' }}
+										id="f-customer-id"
+										value={form.customerId}
+										onChange={(e) => handleSelectCustomer(e.target.value)}
+									>
+										<option value="">-- Nhập thủ công (Khách vãng lai) --</option>
+										{customers.map((c) => (
+											<option key={c.id} value={c.id}>
+												#{c.id} · {c.name} ({c.phone})
+											</option>
+										))}
+									</select>
+								</div>
+
 								<div className="field">
 									<div className="field__control-wrap">
 										<input

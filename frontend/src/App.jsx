@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import Header from './components/Header';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import ClientPortal from './pages/client/ClientPortal';
-import { apiRequest, checkServiceHealth, resetDemoData, SERVICES } from './services/api';
+import AppRoutes from './routes/AppRoutes';
+import { checkServiceHealth, resetDemoData, SERVICES } from './services/api';
+import { assignmentService } from './services/assignmentService';
+import { customerService } from './services/customerService';
+import { deliveryService } from './services/deliveryService';
+import { driverService } from './services/driverService';
+import { paymentService } from './services/paymentService';
 
 export default function App() {
-	const [portal, setPortal] = useState('client'); // 'client' | 'admin'
 	const [apiMode, setApiMode] = useState(() => localStorage.getItem('a1_jsx_mode') || 'auto');
 	const [dataSource, setDataSource] = useState('demo');
 	const [health, setHealth] = useState({});
@@ -29,11 +31,11 @@ export default function App() {
 	const refreshAll = useCallback(async () => {
 		try {
 			const [delRes, drvRes, asgRes, cusRes, payRes] = await Promise.all([
-				apiRequest('delivery', 'deliveries', { mode: apiMode }),
-				apiRequest('driver', 'drivers', { mode: apiMode }),
-				apiRequest('assignment', 'assignments', { mode: apiMode }),
-				apiRequest('customer', 'customers', { mode: apiMode }),
-				apiRequest('payment', 'payments', { mode: apiMode })
+				deliveryService.getAll(apiMode),
+				driverService.getAll(apiMode),
+				assignmentService.getAll(apiMode),
+				customerService.getAll(apiMode),
+				paymentService.getAll(apiMode)
 			]);
 			setData({
 				deliveries: Array.isArray(delRes.data) ? delRes.data : [],
@@ -70,66 +72,21 @@ export default function App() {
 	}
 
 	return (
-		<div className="page" id="top">
-			<Header
-				portal={portal}
-				setPortal={setPortal}
+		<>
+			<AppRoutes
+				data={data}
+				dataSource={dataSource}
+				health={health}
 				apiMode={apiMode}
 				setApiMode={setApiMode}
+				onRefresh={refreshAll}
+				onResetDemo={handleResetDemo}
 				onCheckHealth={async () => {
 					await checkHealth();
 					notify('Đã kiểm tra trạng thái 5 Java Microservices');
 				}}
+				notify={notify}
 			/>
-
-			<main className="page__main">
-				{portal === 'client' ? (
-					<ClientPortal
-						deliveries={data.deliveries}
-						dataSource={dataSource}
-						apiMode={apiMode}
-						onRefresh={refreshAll}
-						notify={notify}
-					/>
-				) : (
-					<AdminDashboard
-						data={data}
-						health={health}
-						apiMode={apiMode}
-						onRefresh={refreshAll}
-						onResetDemo={handleResetDemo}
-						notify={notify}
-					/>
-				)}
-			</main>
-
-			<footer
-				style={{
-					backgroundColor: 'var(--color-signal-dark)',
-					color: 'var(--paper-75)',
-					paddingBlock: '2rem',
-					borderTop: '1px solid var(--paper-15)'
-				}}
-			>
-				<div className="shell" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-					<div>
-						<span className="logo">
-							<span className="logo__mark" aria-hidden="true">A1</span>
-							<span className="logo__name" style={{ color: '#fff' }}>Express Logistics</span>
-						</span>
-						<p style={{ fontSize: '0.8125rem', color: 'var(--paper-55)', marginTop: '0.35rem' }}>
-							Backend: Java Spring Boot Microservices · Frontend: React + Vite (JSX)
-						</p>
-					</div>
-					<button
-						type="button"
-						className="button button--outline-light button--sm"
-						onClick={() => setPortal(portal === 'client' ? 'admin' : 'client')}
-					>
-						{portal === 'client' ? 'Chuyển sang Admin Console →' : '← Quay lại Cổng Khách Hàng'}
-					</button>
-				</div>
-			</footer>
 
 			<div
 				className={`logi-toast ${toast.visible ? 'is-visible' : ''} ${toast.isError ? 'logi-toast--error' : ''}`}
@@ -137,6 +94,6 @@ export default function App() {
 			>
 				{toast.message}
 			</div>
-		</div>
+		</>
 	);
 }
