@@ -1,10 +1,11 @@
 package com.example.driverservice.service;
 
+import com.example.driverservice.dto.DriverRequest;
+import com.example.driverservice.dto.DriverResponse;
 import com.example.driverservice.entity.Driver;
+import com.example.driverservice.exception.ResourceNotFoundException;
 import com.example.driverservice.repository.DriverRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,41 +18,61 @@ public class DriverService {
         this.driverRepository = driverRepository;
     }
 
-    public List<Driver> getAll(String status) {
-        if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
-            return driverRepository.findByStatus(status.toUpperCase());
-        }
-        return driverRepository.findAll();
+    private DriverResponse toResponse(Driver d) {
+        return new DriverResponse(
+                d.getId(),
+                d.getFullName(),
+                d.getPhone(),
+                d.getLicensePlate(),
+                d.getVehicleType(),
+                d.getArea(),
+                d.getStatus()
+        );
     }
 
-    public Driver getById(Long id) {
-        return driverRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài xế ID: " + id));
+    public List<DriverResponse> getAll(String status) {
+        List<Driver> list = (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL"))
+                ? driverRepository.findByStatus(status.toUpperCase())
+                : driverRepository.findAll();
+        return list.stream().map(this::toResponse).toList();
     }
 
-    public Driver create(Driver driver) {
-        if (driver.getStatus() == null || driver.getStatus().isBlank()) {
-            driver.setStatus("AVAILABLE");
-        }
-        if (driver.getVehicleType() == null || driver.getVehicleType().isBlank()) {
-            driver.setVehicleType("MOTORBIKE");
-        }
-        return driverRepository.save(driver);
+    public DriverResponse getById(Long id) {
+        Driver driver = driverRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài xế: " + id));
+        return toResponse(driver);
     }
 
-    public Driver update(Long id, Driver payload) {
-        Driver existing = getById(id);
-        existing.setFullName(payload.getFullName());
-        existing.setPhone(payload.getPhone());
-        existing.setLicensePlate(payload.getLicensePlate());
-        existing.setVehicleType(payload.getVehicleType());
-        existing.setArea(payload.getArea());
-        existing.setStatus(payload.getStatus());
-        return driverRepository.save(existing);
+    public DriverResponse create(DriverRequest request) {
+        Driver driver = new Driver();
+        driver.setFullName(request.fullName());
+        driver.setPhone(request.phone());
+        driver.setLicensePlate(request.licensePlate());
+        driver.setVehicleType((request.vehicleType() == null || request.vehicleType().isBlank()) ? "MOTORBIKE" : request.vehicleType());
+        driver.setArea(request.area());
+        driver.setStatus((request.status() == null || request.status().isBlank()) ? "AVAILABLE" : request.status());
+        return toResponse(driverRepository.save(driver));
+    }
+
+    public DriverResponse update(Long id, DriverRequest request) {
+        Driver existing = driverRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài xế: " + id));
+        existing.setFullName(request.fullName());
+        existing.setPhone(request.phone());
+        existing.setLicensePlate(request.licensePlate());
+        if (request.vehicleType() != null && !request.vehicleType().isBlank()) {
+            existing.setVehicleType(request.vehicleType());
+        }
+        existing.setArea(request.area());
+        if (request.status() != null && !request.status().isBlank()) {
+            existing.setStatus(request.status());
+        }
+        return toResponse(driverRepository.save(existing));
     }
 
     public void delete(Long id) {
-        Driver existing = getById(id);
+        Driver existing = driverRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài xế: " + id));
         driverRepository.delete(existing);
     }
 }

@@ -1,6 +1,7 @@
 package com.example.driverservice.controller;
 
-import com.example.driverservice.entity.Driver;
+import com.example.driverservice.dto.DriverRequest;
+import com.example.driverservice.dto.DriverResponse;
 import com.example.driverservice.service.DriverService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -11,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/drivers")
-@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5500"})
 public class DriverController {
 
     private final DriverService driverService;
@@ -21,23 +21,23 @@ public class DriverController {
     }
 
     @GetMapping
-    public List<Driver> getAll(@RequestParam(required = false) String status) {
+    public List<DriverResponse> getAll(@RequestParam(required = false) String status) {
         return driverService.getAll(status);
     }
 
     @GetMapping("/{id}")
-    public Driver getById(@PathVariable Long id) {
+    public DriverResponse getById(@PathVariable Long id) {
         return driverService.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Driver> create(@Valid @RequestBody Driver driver) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(driverService.create(driver));
+    public ResponseEntity<DriverResponse> create(@Valid @RequestBody DriverRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(driverService.create(request));
     }
 
     @PutMapping("/{id}")
-    public Driver update(@PathVariable Long id, @Valid @RequestBody Driver driver) {
-        return driverService.update(id, driver);
+    public DriverResponse update(@PathVariable Long id, @Valid @RequestBody DriverRequest request) {
+        return driverService.update(id, request);
     }
 
     @DeleteMapping("/{id}")

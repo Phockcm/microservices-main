@@ -1,6 +1,7 @@
 package com.example.customerservice.controller;
 
-import com.example.customerservice.entity.Customer;
+import com.example.customerservice.dto.CustomerRequest;
+import com.example.customerservice.dto.CustomerResponse;
 import com.example.customerservice.service.CustomerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -11,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/customers")
-@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5500"})
 public class CustomerController {
 
     private final CustomerService service;
@@ -21,23 +21,23 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<Customer> getAll() {
+    public List<CustomerResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Customer getById(@PathVariable Long id) {
+    public CustomerResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Customer> create(@Valid @RequestBody Customer customer) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(customer));
+    public ResponseEntity<CustomerResponse> create(@Valid @RequestBody CustomerRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     @PutMapping("/{id}")
-    public Customer update(@PathVariable Long id, @Valid @RequestBody Customer customer) {
-        return service.update(id, customer);
+    public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

@@ -1,10 +1,11 @@
 package com.example.customerservice.service;
 
+import com.example.customerservice.dto.CustomerRequest;
+import com.example.customerservice.dto.CustomerResponse;
 import com.example.customerservice.entity.Customer;
+import com.example.customerservice.exception.ResourceNotFoundException;
 import com.example.customerservice.repository.CustomerRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,33 +18,44 @@ public class CustomerService {
         this.repository = repository;
     }
 
-    public List<Customer> getAll() {
-        return repository.findAll();
+    private CustomerResponse toResponse(Customer c) {
+        return new CustomerResponse(c.getId(), c.getName(), c.getPhone(), c.getEmail(), c.getDefaultAddress(), c.getType());
     }
 
-    public Customer getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy khách hàng ID: " + id));
+    public List<CustomerResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Customer create(Customer customer) {
-        if (customer.getType() == null || customer.getType().isBlank()) {
-            customer.setType("SHOP");
-        }
-        return repository.save(customer);
+    public CustomerResponse getById(Long id) {
+        Customer c = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng: " + id));
+        return toResponse(c);
     }
 
-    public Customer update(Long id, Customer payload) {
-        Customer existing = getById(id);
-        existing.setName(payload.getName());
-        existing.setPhone(payload.getPhone());
-        existing.setEmail(payload.getEmail());
-        existing.setDefaultAddress(payload.getDefaultAddress());
-        existing.setType(payload.getType());
-        return repository.save(existing);
+    public CustomerResponse create(CustomerRequest req) {
+        Customer c = new Customer();
+        c.setName(req.name());
+        c.setPhone(req.phone());
+        c.setEmail(req.email());
+        c.setDefaultAddress(req.defaultAddress());
+        c.setType((req.type() == null || req.type().isBlank()) ? "SHOP" : req.type());
+        return toResponse(repository.save(c));
+    }
+
+    public CustomerResponse update(Long id, CustomerRequest req) {
+        Customer existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng: " + id));
+        existing.setName(req.name());
+        existing.setPhone(req.phone());
+        existing.setEmail(req.email());
+        existing.setDefaultAddress(req.defaultAddress());
+        if (req.type() != null && !req.type().isBlank()) existing.setType(req.type());
+        return toResponse(repository.save(existing));
     }
 
     public void delete(Long id) {
-        repository.delete(getById(id));
+        Customer existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng: " + id));
+        repository.delete(existing);
     }
 }

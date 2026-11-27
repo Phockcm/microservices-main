@@ -1,83 +1,98 @@
 package com.example.assignmentservice.service;
 
+import com.example.assignmentservice.client.DeliveryClient;
+import com.example.assignmentservice.client.DriverClient;
+import com.example.assignmentservice.dto.AssignmentRequest;
+import com.example.assignmentservice.dto.AssignmentResponse;
+import com.example.assignmentservice.dto.DeliverySummaryResponse;
+import com.example.assignmentservice.dto.DriverSummaryResponse;
 import com.example.assignmentservice.entity.Assignment;
+import com.example.assignmentservice.exception.ResourceNotFoundException;
 import com.example.assignmentservice.repository.AssignmentRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class AssignmentService {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private final AssignmentRepository repository;
-    private final RestClient driverClient;
-    private final RestClient deliveryClient;
+    private final DriverClient driverClient;
+    private final DeliveryClient deliveryClient;
 
     public AssignmentService(
             AssignmentRepository repository,
-            RestClient.Builder builder,
-            @Value("${services.driver.url:http://localhost:8081}") String driverUrl,
-            @Value("${services.delivery.url:http://localhost:8082}") String deliveryUrl
+            DriverClient driverClient,
+            DeliveryClient deliveryClient
     ) {
         this.repository = repository;
-        this.driverClient = builder.baseUrl(driverUrl).build();
-        this.deliveryClient = builder.baseUrl(deliveryUrl).build();
+        this.driverClient = driverClient;
+        this.deliveryClient = deliveryClient;
     }
 
-    public List<Assignment> getAll() {
-        return repository.findAll();
+    private AssignmentResponse toResponse(Assignment a) {
+        return new AssignmentResponse(
+                a.getId(), a.getDeliveryId(), a.getTrackingCode(),
+                a.getDriverId(), a.getDriverName(), a.getAssignedAt(),
+                a.getStatus(), a.getNote()
+        );
     }
 
-    public Assignment getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phân công ID: " + id));
+    public List<AssignmentResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    /**
-     * Giao tiếp đa Microservice qua RestClient:
-     * Kiểm tra tài xế từ driver-service (:8081) và đơn hàng từ delivery-service (:8082).
-     */
-    @SuppressWarnings("unchecked")
-    public Map<String, Object> fetchDriverInfo(Long driverId) {
-        return driverClient.get().uri("/api/drivers/{id}", driverId).retrieve().body(Map.class);
+    public AssignmentResponse getById(Long id) {
+        Assignment a = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
+        return toResponse(a);
     }
 
-    @SuppressWarnings("unchecked")
-    public Map<String, Object> fetchDeliveryInfo(Long deliveryId) {
-        return deliveryClient.get().uri("/api/deliveries/{id}", deliveryId).retrieve().body(Map.class);
+    public DriverSummaryResponse fetchDriverInfo(Long driverId) {
+        return driverClient.getById(driverId);
     }
 
-    public Assignment create(Assignment assignment) {
-        if (assignment.getAssignedAt() == null || assignment.getAssignedAt().isBlank()) {
-            assignment.setAssignedAt(LocalDateTime.now().format(FORMATTER));
-        }
-        if (assignment.getStatus() == null || assignment.getStatus().isBlank()) {
-            assignment.setStatus("PICKED_UP");
-        }
-        if (assignment.getTrackingCode() == null || assignment.getTrackingCode().isBlank()) {
-            assignment.setTrackingCode("#" + assignment.getDeliveryId());
-        }
-        return repository.save(assignment);
+    public DeliverySummaryResponse fetchDeliveryInfo(Long deliveryId) {
+        return deliveryClient.getById(deliveryId);
     }
 
-    public Assignment update(Long id, Assignment payload) {
-        Assignment existing = getById(id);
-        existing.setStatus(payload.getStatus());
-        existing.setNote(payload.getNote());
-        if (payload.getDriverId() != null) existing.setDriverId(payload.getDriverId());
-        if (payload.getDriverName() != null) existing.setDriverName(payload.getDriverName());
-        return repository.save(existing);
+    @Transactional
+    public AssignmentResponse create(AssignmentRequest req) {
+        DriverSummaryResponse driver = driverClient.getById(req.driverId());
+        DeliverySummaryResponse delivery = deliveryClient.getById(req.deliveryId());
+
+        Assignment a = new Assignment();
+        a.setDeliveryId(delivery.id());
+        a.setTrackingCode((req.trackingCode() != null && !req.trackingCode().isBlank())
+                ? req.trackingCode()
+                : delivery.trackingCode());
+        a.setDriverId(driver.id());
+        a.setDriverName((req.driverName() != null && !req.driverName().isBlank())
+                ? req.driverName()
+                : driver.fullName());
+        a.setAssignedAt(LocalDateTime.now().format(FORMATTER));
+        a.setStatus((req.status() == null || req.status().isBlank()) ? "PICKED_UP" : req.status());
+        a.setNote(req.note());
+        return toResponse(repository.save(a));
+    }
+
+    public AssignmentResponse update(Long id, AssignmentRequest req) {
+        Assignment existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
+        if (req.status() != null && !req.status().isBlank()) existing.setStatus(req.status());
+        if (req.note() != null) existing.setNote(req.note());
+        if (req.driverId() != null) existing.setDriverId(req.driverId());
+        if (req.driverName() != null) existing.setDriverName(req.driverName());
+        return toResponse(repository.save(existing));
     }
 
     public void delete(Long id) {
-        repository.delete(getById(id));
+        Assignment existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
+        repository.delete(existing);
     }
 }

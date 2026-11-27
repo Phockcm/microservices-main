@@ -1,6 +1,9 @@
 package com.example.assignmentservice.controller;
 
-import com.example.assignmentservice.entity.Assignment;
+import com.example.assignmentservice.dto.AssignmentRequest;
+import com.example.assignmentservice.dto.AssignmentResponse;
+import com.example.assignmentservice.dto.DeliverySummaryResponse;
+import com.example.assignmentservice.dto.DriverSummaryResponse;
 import com.example.assignmentservice.service.AssignmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -8,11 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/assignments")
-@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5500"})
 public class AssignmentController {
 
     private final AssignmentService service;
@@ -22,33 +23,33 @@ public class AssignmentController {
     }
 
     @GetMapping
-    public List<Assignment> getAll() {
+    public List<AssignmentResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Assignment getById(@PathVariable Long id) {
+    public AssignmentResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @GetMapping("/driver/{driverId}")
-    public Map<String, Object> getDriverFromDriverService(@PathVariable Long driverId) {
+    public DriverSummaryResponse getDriverFromDriverService(@PathVariable Long driverId) {
         return service.fetchDriverInfo(driverId);
     }
 
     @GetMapping("/delivery/{deliveryId}")
-    public Map<String, Object> getDeliveryFromDeliveryService(@PathVariable Long deliveryId) {
+    public DeliverySummaryResponse getDeliveryFromDeliveryService(@PathVariable Long deliveryId) {
         return service.fetchDeliveryInfo(deliveryId);
     }
 
     @PostMapping
-    public ResponseEntity<Assignment> create(@Valid @RequestBody Assignment assignment) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(assignment));
+    public ResponseEntity<AssignmentResponse> create(@Valid @RequestBody AssignmentRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     @PutMapping("/{id}")
-    public Assignment update(@PathVariable Long id, @Valid @RequestBody Assignment assignment) {
-        return service.update(id, assignment);
+    public AssignmentResponse update(@PathVariable Long id, @Valid @RequestBody AssignmentRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
