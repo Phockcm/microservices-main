@@ -256,7 +256,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 					>
 						{dataSource === 'live' ? 'LIVE JAVA API' : 'DEMO LOCAL'}
 					</p>
-					<p className="kpi-cell__sub">Port 8082 (SQL Server)</p>
+					<p className="kpi-cell__sub">Port 8082 (MySQL · delivery_db)</p>
 				</div>
 			</section>
 

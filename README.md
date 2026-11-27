@@ -17,7 +17,7 @@ e:\web 3\
 │   │   ├── src/main/resources/application.properties
 │   │   ├── .env.example
 │   │   └── pom.xml
-│   ├── delivery-service/                  # Service 2 — Port 8082 (SQL Server: delivery_db)
+│   ├── delivery-service/                  # Service 2 — Port 8082 (MySQL: delivery_db)
 │   │   ├── src/main/java/com/example/deliveryservice/
 │   │   │   ├── entity/
 │   │   │   ├── repository/

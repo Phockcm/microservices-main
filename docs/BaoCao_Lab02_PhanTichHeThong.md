@@ -47,7 +47,7 @@
 | STT | Tên Service | Port | Database | Chức năng phụ trách | Service cần giao tiếp |
 | :-: | :--- | :-: | :--- | :--- | :--- |
 | 1 | **Driver Service** | `8081` | `driver_db` (MySQL) | Quản lý tài xế (`drivers`), phương tiện (`vehicles`), trạng thái sẵn sàng | Assignment Service |
-| 2 | **Delivery Service** | `8082` | `delivery_db` (MySQL / SQL Server) | Quản lý vận đơn (`deliveries`), lịch sử hành trình (`tracking_histories`) | Assignment, Customer, Payment |
+| 2 | **Delivery Service** | `8082` | `delivery_db` (MySQL) | Quản lý vận đơn (`deliveries`), lịch sử hành trình (`tracking_histories`) | Assignment, Customer, Payment |
 | 3 | **Assignment Service** | `8083` | `assignment_db` (MySQL) | Phân công tài xế (`assignments`), giao tiếp `RestClient` với Driver & Delivery | Driver Service, Delivery Service |
 | 4 | **Customer Service** | `8084` | `customer_db` (MySQL) | Quản lý danh bạ khách hàng / shop (`customers`) | Delivery Service |
 | 5 | **Payment Service** | `8085` | `payment_db` (MySQL) | Quản lý cước phí, thu hộ COD và đối soát (`payments`) | Delivery Service |
