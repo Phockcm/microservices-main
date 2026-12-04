@@ -2,8 +2,12 @@ package com.example.assignmentservice.client;
 
 import com.example.assignmentservice.dto.DriverSummaryResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import java.util.Collections;
+import java.util.List;
 
 @Component
 public class DriverClient {
@@ -22,5 +26,18 @@ public class DriverClient {
                 .uri("/api/drivers/{id}", id)
                 .retrieve()
                 .body(DriverSummaryResponse.class);
+    }
+
+    public List<DriverSummaryResponse> getAvailableDrivers() {
+        try {
+            List<DriverSummaryResponse> list = restClient.get()
+                    .uri("/api/drivers?status=AVAILABLE")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            return list != null ? list : Collections.emptyList();
+        } catch (Exception ex) {
+            System.err.println("[DriverClient] Không thể lấy danh sách tài xế rảnh: " + ex.getMessage());
+            return Collections.emptyList();
+        }
     }
 }

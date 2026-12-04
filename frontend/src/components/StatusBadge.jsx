@@ -8,6 +8,7 @@ const BADGE_MAP = {
 	BUSY: { label: 'Đang giao hàng', tone: 'badge--caution' },
 	OFFLINE: { label: 'Ngoại tuyến', tone: 'badge--neutral' },
 	PICKED_UP: { label: 'Đang giao', tone: 'badge--signal' },
+	WAITING_DRIVER: { label: 'Chờ điều phối (MQ)', tone: 'badge--caution' },
 	COMPLETED: { label: 'Hoàn tất', tone: 'badge--affirm' },
 	UNPAID: { label: 'Chưa thu', tone: 'badge--neutral' },
 	PENDING_COLLECT: { label: 'Chờ thu COD', tone: 'badge--caution' },

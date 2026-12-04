@@ -2,11 +2,13 @@ package com.example.deliveryservice.service;
 
 import com.example.deliveryservice.client.CustomerClient;
 import com.example.deliveryservice.dto.CustomerResponse;
+import com.example.deliveryservice.dto.DeliveryCreatedEvent;
 import com.example.deliveryservice.dto.DeliveryRequest;
 import com.example.deliveryservice.dto.DeliveryResponse;
 import com.example.deliveryservice.entity.Delivery;
 import com.example.deliveryservice.entity.TrackingHistory;
 import com.example.deliveryservice.exception.ResourceNotFoundException;
+import com.example.deliveryservice.messaging.DeliveryEventProducer;
 import com.example.deliveryservice.repository.DeliveryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +26,16 @@ public class DeliveryService {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private final DeliveryRepository deliveryRepository;
     private final CustomerClient customerClient;
+    private final DeliveryEventProducer deliveryEventProducer;
 
-    public DeliveryService(DeliveryRepository deliveryRepository, CustomerClient customerClient) {
+    public DeliveryService(
+            DeliveryRepository deliveryRepository,
+            CustomerClient customerClient,
+            DeliveryEventProducer deliveryEventProducer
+    ) {
         this.deliveryRepository = deliveryRepository;
         this.customerClient = customerClient;
+        this.deliveryEventProducer = deliveryEventProducer;
     }
 
     private DeliveryResponse toResponse(Delivery d) {
@@ -133,7 +141,24 @@ public class DeliveryService {
                 new TrackingHistory(delivery, delivery.getStatus(), delivery.getPickupAddress(), "Đơn vận chuyển đã được khởi tạo")
         );
 
-        return toResponse(deliveryRepository.save(delivery));
+        Delivery saved = deliveryRepository.save(delivery);
+
+        // Lab 04 - Câu D: Gửi sự kiện bất đồng bộ sang Assignment Service qua RabbitMQ
+        try {
+            deliveryEventProducer.publishDeliveryCreated(new DeliveryCreatedEvent(
+                    saved.getId(),
+                    saved.getTrackingCode(),
+                    saved.getSenderName(),
+                    saved.getReceiverName(),
+                    saved.getDeliveryAddress(),
+                    saved.getServiceType(),
+                    saved.getCodAmount()
+            ));
+        } catch (Exception ex) {
+            System.err.println("[DeliveryService] Không thể gửi Message sang RabbitMQ (có thể RabbitMQ chưa chạy): " + ex.getMessage());
+        }
+
+        return toResponse(saved);
     }
 
     @Transactional
