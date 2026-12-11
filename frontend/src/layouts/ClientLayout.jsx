@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
-export default function ClientLayout({ apiMode, setApiMode }) {
+export default function ClientLayout({ apiMode, setApiMode, currentUser }) {
 	return (
 		<div className="page" id="top">
 			<header
@@ -47,6 +47,14 @@ export default function ClientLayout({ apiMode, setApiMode }) {
 						</ul>
 
 						<div className="header-tools">
+							<Link
+								to="/login"
+								className="badge badge--outline-light badge--md"
+								title="Chuyển tài khoản giả lập (Mock Auth)"
+							>
+								{currentUser?.role}: {currentUser?.fullName}
+							</Link>
+
 							<select
 								aria-label="Chế độ kết nối API"
 								className="input-inline mono"
@@ -90,7 +98,7 @@ export default function ClientLayout({ apiMode, setApiMode }) {
 							<span className="logo__name" style={{ color: '#fff' }}>Express Logistics</span>
 						</span>
 						<p style={{ fontSize: '0.8125rem', color: 'var(--paper-55)', marginTop: '0.35rem' }}>
-							Lab 03 — Spring Boot Microservices (DTO · RestClient · CorsConfig) + ReactJS (Axios · Router)
+							Lab 05 — Spring Boot Microservices (RestClient · RabbitMQ · @Scheduled) + ReactJS (Axios · Router · Mock Auth)
 						</p>
 					</div>
 					<Link to="/admin" className="button button--outline-light button--sm">

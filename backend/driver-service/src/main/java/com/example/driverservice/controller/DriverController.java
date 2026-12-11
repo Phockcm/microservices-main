@@ -21,8 +21,11 @@ public class DriverController {
     }
 
     @GetMapping
-    public List<DriverResponse> getAll(@RequestParam(required = false) String status) {
-        return driverService.getAll(status);
+    public List<DriverResponse> getAll(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword
+    ) {
+        return driverService.getAll(status, keyword);
     }
 
     @GetMapping("/{id}")

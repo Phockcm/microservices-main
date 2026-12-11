@@ -26,8 +26,11 @@ public class DeliveryController {
     }
 
     @GetMapping
-    public List<DeliveryResponse> getAll(@RequestParam(required = false) String status) {
-        return deliveryService.getAll(status);
+    public List<DeliveryResponse> getAll(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword
+    ) {
+        return deliveryService.getAll(status, keyword);
     }
 
     @GetMapping("/{id}")
@@ -46,9 +49,6 @@ public class DeliveryController {
         return trackingHistoryRepository.findByDeliveryIdOrderByUpdatedAtDesc(id);
     }
 
-    /**
-     * API kiểm tra giao tiếp đồng bộ RestClient sang Customer Service (:8084) — Lab 03 Câu B
-     */
     @GetMapping("/customer/{customerId}")
     public CustomerResponse getCustomerFromCustomerService(@PathVariable Long customerId) {
         return deliveryService.getCustomer(customerId);

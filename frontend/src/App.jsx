@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AppRoutes from './routes/AppRoutes';
 import { checkServiceHealth, resetDemoData, SERVICES } from './services/api';
 import { assignmentService } from './services/assignmentService';
+import { getCurrentUser, loginMock } from './services/authService';
 import { customerService } from './services/customerService';
 import { deliveryService } from './services/deliveryService';
 import { driverService } from './services/driverService';
@@ -9,6 +10,7 @@ import { paymentService } from './services/paymentService';
 
 export default function App() {
 	const [apiMode, setApiMode] = useState(() => localStorage.getItem('a1_jsx_mode') || 'auto');
+	const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
 	const [dataSource, setDataSource] = useState('demo');
 	const [health, setHealth] = useState({});
 	const [toast, setToast] = useState({ visible: false, message: '', isError: false });
@@ -71,6 +73,13 @@ export default function App() {
 		notify('Đã khôi phục dữ liệu mẫu');
 	}
 
+	function handleLoginUser(username) {
+		const user = loginMock(username);
+		setCurrentUser(user);
+		notify(`Đã chuyển sang tài khoản [${user.role}] ${user.fullName}`);
+		return user;
+	}
+
 	return (
 		<>
 			<AppRoutes
@@ -79,6 +88,8 @@ export default function App() {
 				health={health}
 				apiMode={apiMode}
 				setApiMode={setApiMode}
+				currentUser={currentUser}
+				onLoginUser={handleLoginUser}
 				onRefresh={refreshAll}
 				onResetDemo={handleResetDemo}
 				onCheckHealth={async () => {

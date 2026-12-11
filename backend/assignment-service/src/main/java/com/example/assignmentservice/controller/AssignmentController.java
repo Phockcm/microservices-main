@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/assignments")
@@ -45,6 +46,15 @@ public class AssignmentController {
     @PostMapping
     public ResponseEntity<AssignmentResponse> create(@Valid @RequestBody AssignmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    }
+
+    @PatchMapping("/{id}/complete")
+    public AssignmentResponse complete(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> payload
+    ) {
+        String note = payload != null ? payload.get("note") : null;
+        return service.complete(id, note);
     }
 
     @PutMapping("/{id}")

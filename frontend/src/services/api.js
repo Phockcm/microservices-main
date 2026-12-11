@@ -133,7 +133,15 @@ export async function apiRequest(serviceKey, resourceKey, { method = 'GET', path
 			return { data: res.data, source: 'live' };
 		} catch (err) {
 			if (mode === 'live' || err.response) {
-				const msg = err.response?.data?.message || `Không kết nối được ${svc.name} (${svc.client.defaults.baseURL}${url})`;
+				const data = err.response?.data;
+				const fieldErrors = data?.errors
+					? Object.entries(data.errors)
+							.map(([k, v]) => `${k}: ${v}`)
+							.join('; ')
+					: '';
+				const msg = fieldErrors
+					? `${data.message}: ${fieldErrors}`
+					: data?.message || `Không kết nối được ${svc.name} (${svc.client.defaults.baseURL}${url})`;
 				throw new Error(msg);
 			}
 		}
@@ -143,6 +151,20 @@ export async function apiRequest(serviceKey, resourceKey, { method = 'GET', path
 	const db = loadDemoDb();
 	const list = db[resourceKey] || [];
 	const idMatch = path.match(/^\/(\d+)$/);
+	const completeMatch = path.match(/^\/(\d+)\/complete$/);
+
+	if (method === 'PATCH' && completeMatch) {
+		const idx = list.findIndex((x) => Number(x.id) === Number(completeMatch[1]));
+		if (idx === -1) throw new Error('Không tìm thấy phân công để hoàn tất');
+		list[idx] = {
+			...list[idx],
+			status: 'COMPLETED',
+			note: body?.note || list[idx].note || 'Đã giao thành công'
+		};
+		db[resourceKey] = list;
+		saveDemoDb(db);
+		return { data: list[idx], source: 'demo' };
+	}
 
 	if (method === 'GET') {
 		if (idMatch) {

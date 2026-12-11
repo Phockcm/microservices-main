@@ -9,5 +9,6 @@ public record DeliveryCreatedEvent(
         String receiverName,
         String deliveryAddress,
         String serviceType,
+        BigDecimal shippingFee,
         BigDecimal codAmount
 ) {}

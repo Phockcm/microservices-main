@@ -3,6 +3,7 @@ import AdminLayout from '../layouts/AdminLayout';
 import ClientLayout from '../layouts/ClientLayout';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import ClientPortal from '../pages/client/ClientPortal';
+import LoginPage from '../pages/LoginPage';
 
 export default function AppRoutes({
 	data,
@@ -10,6 +11,8 @@ export default function AppRoutes({
 	health,
 	apiMode,
 	setApiMode,
+	currentUser,
+	onLoginUser,
 	onRefresh,
 	onResetDemo,
 	onCheckHealth,
@@ -18,7 +21,7 @@ export default function AppRoutes({
 	return (
 		<Routes>
 			{/* Giao diện Khách hàng (Client) */}
-			<Route element={<ClientLayout apiMode={apiMode} setApiMode={setApiMode} />}>
+			<Route element={<ClientLayout apiMode={apiMode} setApiMode={setApiMode} currentUser={currentUser} />}>
 				<Route
 					path="/"
 					element={
@@ -32,6 +35,10 @@ export default function AppRoutes({
 						/>
 					}
 				/>
+				<Route
+					path="/login"
+					element={<LoginPage currentUser={currentUser} onLoginUser={onLoginUser} />}
+				/>
 			</Route>
 
 			{/* Giao diện Quản trị & Điều phối (Admin) */}
@@ -42,6 +49,7 @@ export default function AppRoutes({
 						apiMode={apiMode}
 						setApiMode={setApiMode}
 						onCheckHealth={onCheckHealth}
+						currentUser={currentUser}
 					/>
 				}
 			>

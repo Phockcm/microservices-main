@@ -17,10 +17,15 @@ public class RabbitMQConfig {
     // Câu C: Queue gửi Email xác nhận (Default Exchange)
     public static final String QUEUE_NAME = "email.queue";
 
-    // Câu D: Giao tiếp bất đồng bộ Delivery Service -> Assignment Service
+    // Quy trình 1: Delivery Service -> Assignment Service & Payment Service
     public static final String DELIVERY_EXCHANGE = "delivery.exchange";
     public static final String ASSIGNMENT_QUEUE = "assignment.delivery.queue";
     public static final String DELIVERY_CREATED_ROUTING_KEY = "delivery.created";
+
+    // Quy trình 2 (Lab 05): Assignment Service -> Delivery Service & Driver Service
+    public static final String ASSIGNMENT_EXCHANGE = "assignment.exchange";
+    public static final String DELIVERY_COMPLETED_QUEUE = "delivery.completed.queue";
+    public static final String DELIVERY_COMPLETED_ROUTING_KEY = "delivery.completed";
 
     @Bean
     public Queue emailQueue() {
@@ -42,6 +47,23 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(assignmentQueue)
                 .to(deliveryExchange)
                 .with(DELIVERY_CREATED_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange assignmentExchange() {
+        return new DirectExchange(ASSIGNMENT_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue deliveryCompletedQueue() {
+        return new Queue(DELIVERY_COMPLETED_QUEUE, true);
+    }
+
+    @Bean
+    public Binding deliveryCompletedBinding(Queue deliveryCompletedQueue, DirectExchange assignmentExchange) {
+        return BindingBuilder.bind(deliveryCompletedQueue)
+                .to(assignmentExchange)
+                .with(DELIVERY_COMPLETED_ROUTING_KEY);
     }
 
     @Bean

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
-export default function AdminLayout({ apiMode, setApiMode, onCheckHealth }) {
+export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, currentUser }) {
 	return (
 		<div className="page" id="top">
 			<header
@@ -47,6 +47,13 @@ export default function AdminLayout({ apiMode, setApiMode, onCheckHealth }) {
 						</ul>
 
 						<div className="header-tools">
+							<Link
+								to="/login"
+								className="badge badge--outline-light badge--md"
+								title="Đổi tài khoản giả lập (Mock Auth)"
+							>
+								{currentUser?.role}: {currentUser?.fullName}
+							</Link>
 							<select
 								aria-label="Chế độ kết nối API"
 								className="input-inline mono"

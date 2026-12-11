@@ -21,8 +21,8 @@ public class PaymentController {
     }
 
     @GetMapping
-    public List<PaymentResponse> getAll() {
-        return service.getAll();
+    public List<PaymentResponse> getAll(@RequestParam(required = false) String status) {
+        return service.getAll(status);
     }
 
     @GetMapping("/{id}")

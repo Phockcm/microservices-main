@@ -22,8 +22,18 @@ public class CustomerService {
         return new CustomerResponse(c.getId(), c.getName(), c.getPhone(), c.getEmail(), c.getDefaultAddress(), c.getType());
     }
 
-    public List<CustomerResponse> getAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public List<CustomerResponse> getAll(String keyword) {
+        List<Customer> list = repository.findAll();
+        if (keyword != null && !keyword.isBlank()) {
+            String q = keyword.trim().toLowerCase();
+            list = list.stream().filter(c ->
+                    (c.getName() != null && c.getName().toLowerCase().contains(q))
+                            || (c.getPhone() != null && c.getPhone().toLowerCase().contains(q))
+                            || (c.getEmail() != null && c.getEmail().toLowerCase().contains(q))
+                            || (c.getDefaultAddress() != null && c.getDefaultAddress().toLowerCase().contains(q))
+            ).toList();
+        }
+        return list.stream().map(this::toResponse).toList();
     }
 
     public CustomerResponse getById(Long id) {

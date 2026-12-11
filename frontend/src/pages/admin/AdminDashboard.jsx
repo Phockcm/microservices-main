@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import ServiceHealthBar from '../../components/ServiceHealthBar';
 import StatusBadge from '../../components/StatusBadge';
-import { apiRequest, calcShippingFee, formatVND } from '../../services/api';
+import { calcShippingFee, formatVND } from '../../services/api';
+import { assignmentService } from '../../services/assignmentService';
+import { customerService } from '../../services/customerService';
+import { deliveryService } from '../../services/deliveryService';
+import { driverService } from '../../services/driverService';
+import { paymentService } from '../../services/paymentService';
 
 const EMPTY_DRIVER = {
 	id: null,
@@ -28,6 +33,15 @@ const EMPTY_DELIVERY = {
 	status: 'PENDING'
 };
 
+const EMPTY_CUSTOMER = {
+	id: null,
+	name: '',
+	phone: '',
+	email: '',
+	defaultAddress: '',
+	type: 'SHOP'
+};
+
 export default function AdminDashboard({
 	data,
 	health,
@@ -41,10 +55,14 @@ export default function AdminDashboard({
 	const [deliveryFilter, setDeliveryFilter] = useState('ALL');
 	const [driverQuery, setDriverQuery] = useState('');
 	const [driverFilter, setDriverFilter] = useState('ALL');
+	const [customerQuery, setCustomerQuery] = useState('');
+	const [paymentFilter, setPaymentFilter] = useState('ALL');
+	const [loadingAction, setLoadingAction] = useState(false);
 
 	// Modals
 	const [driverModal, setDriverModal] = useState(null);
 	const [deliveryModal, setDeliveryModal] = useState(null);
+	const [customerModal, setCustomerModal] = useState(null);
 
 	// Assignment form
 	const [assignDeliveryId, setAssignDeliveryId] = useState('');
@@ -75,6 +93,19 @@ export default function AdminDashboard({
 			.some((v) => String(v).toLowerCase().includes(q));
 	});
 
+	const filteredCustomers = customers.filter((c) => {
+		const q = customerQuery.trim().toLowerCase();
+		if (!q) return true;
+		return [c.name, c.phone, c.email, c.defaultAddress]
+			.filter(Boolean)
+			.some((v) => String(v).toLowerCase().includes(q));
+	});
+
+	const filteredPayments = payments.filter((p) => {
+		if (paymentFilter !== 'ALL' && p.status !== paymentFilter) return false;
+		return true;
+	});
+
 	// ── CRUD Delivery ───────────────────────────────────────────────────
 	async function saveDelivery(e) {
 		e.preventDefault();
@@ -85,38 +116,32 @@ export default function AdminDashboard({
 			shippingFee: calcShippingFee(deliveryModal.weightKg, deliveryModal.serviceType)
 		};
 		try {
+			setLoadingAction(true);
 			if (deliveryModal.id) {
-				await apiRequest('delivery', 'deliveries', {
-					method: 'PUT',
-					path: `/${deliveryModal.id}`,
-					body: payload,
-					mode: apiMode
-				});
+				await deliveryService.update(deliveryModal.id, payload, apiMode);
 				notify(`Đã cập nhật vận đơn #${deliveryModal.id}`);
 			} else {
-				await apiRequest('delivery', 'deliveries', {
-					method: 'POST',
-					body: payload,
-					mode: apiMode
-				});
+				await deliveryService.create(payload, apiMode);
 				notify('Đã tạo đơn vận chuyển mới');
 			}
 			setDeliveryModal(null);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
+		} finally {
+			setLoadingAction(false);
 		}
 	}
 
-	async function deleteDelivery(id) {
-		if (!window.confirm(`Xóa đơn vận chuyển #${id}?`)) return;
+	async function deleteDelivery(d) {
+		if (d.status === 'DELIVERED') {
+			notify('Không được phép xóa đơn vận chuyển đã giao thành công (DELIVERED)', true);
+			return;
+		}
+		if (!window.confirm(`Xóa đơn vận chuyển ${d.trackingCode || '#' + d.id}?`)) return;
 		try {
-			await apiRequest('delivery', 'deliveries', {
-				method: 'DELETE',
-				path: `/${id}`,
-				mode: apiMode
-			});
-			notify(`Đã xóa vận đơn #${id}`);
+			await deliveryService.remove(d.id, apiMode);
+			notify(`Đã xóa vận đơn #${d.id}`);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
@@ -127,38 +152,64 @@ export default function AdminDashboard({
 	async function saveDriver(e) {
 		e.preventDefault();
 		try {
+			setLoadingAction(true);
 			if (driverModal.id) {
-				await apiRequest('driver', 'drivers', {
-					method: 'PUT',
-					path: `/${driverModal.id}`,
-					body: driverModal,
-					mode: apiMode
-				});
+				await driverService.update(driverModal.id, driverModal, apiMode);
 				notify(`Đã cập nhật tài xế #${driverModal.id}`);
 			} else {
-				await apiRequest('driver', 'drivers', {
-					method: 'POST',
-					body: driverModal,
-					mode: apiMode
-				});
+				await driverService.create(driverModal, apiMode);
 				notify('Đã thêm tài xế mới');
 			}
 			setDriverModal(null);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
+		} finally {
+			setLoadingAction(false);
 		}
 	}
 
-	async function deleteDriver(id) {
-		if (!window.confirm(`Xóa tài xế #${id}?`)) return;
+	async function deleteDriver(d) {
+		if (d.status === 'BUSY') {
+			notify('Không thể xóa tài xế đang giao hàng (BUSY)', true);
+			return;
+		}
+		if (!window.confirm(`Xóa tài xế ${d.fullName}?`)) return;
 		try {
-			await apiRequest('driver', 'drivers', {
-				method: 'DELETE',
-				path: `/${id}`,
-				mode: apiMode
-			});
-			notify(`Đã xóa tài xế #${id}`);
+			await driverService.remove(d.id, apiMode);
+			notify(`Đã xóa tài xế #${d.id}`);
+			await onRefresh();
+		} catch (err) {
+			notify(err.message, true);
+		}
+	}
+
+	// ── CRUD Customer ───────────────────────────────────────────────────
+	async function saveCustomer(e) {
+		e.preventDefault();
+		try {
+			setLoadingAction(true);
+			if (customerModal.id) {
+				await customerService.update(customerModal.id, customerModal, apiMode);
+				notify(`Đã cập nhật khách hàng #${customerModal.id}`);
+			} else {
+				await customerService.create(customerModal, apiMode);
+				notify('Đã thêm khách hàng mới');
+			}
+			setCustomerModal(null);
+			await onRefresh();
+		} catch (err) {
+			notify(err.message, true);
+		} finally {
+			setLoadingAction(false);
+		}
+	}
+
+	async function deleteCustomer(c) {
+		if (!window.confirm(`Xóa khách hàng ${c.name}?`)) return;
+		try {
+			await customerService.remove(c.id, apiMode);
+			notify(`Đã xóa khách hàng #${c.id}`);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
@@ -177,9 +228,9 @@ export default function AdminDashboard({
 			return;
 		}
 		try {
-			await apiRequest('assignment', 'assignments', {
-				method: 'POST',
-				body: {
+			setLoadingAction(true);
+			await assignmentService.create(
+				{
 					deliveryId: delId,
 					trackingCode: delivery.trackingCode || `#${delivery.id}`,
 					driverId: drvId,
@@ -187,25 +238,17 @@ export default function AdminDashboard({
 					status: 'PICKED_UP',
 					note: assignNote || 'Đã phân công giao hàng'
 				},
-				mode: apiMode
-			});
-			await apiRequest('delivery', 'deliveries', {
-				method: 'PUT',
-				path: `/${delId}`,
-				body: { ...delivery, status: 'IN_TRANSIT' },
-				mode: apiMode
-			});
-			await apiRequest('driver', 'drivers', {
-				method: 'PUT',
-				path: `/${drvId}`,
-				body: { ...driver, status: 'BUSY' },
-				mode: apiMode
-			});
+				apiMode
+			);
+			await deliveryService.update(delId, { ...delivery, status: 'IN_TRANSIT' }, apiMode);
+			await driverService.update(drvId, { ...driver, status: 'BUSY' }, apiMode);
 			setAssignNote('');
 			notify(`Đã phân công ${driver.fullName} giao đơn ${delivery.trackingCode}`);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
+		} finally {
+			setLoadingAction(false);
 		}
 	}
 
@@ -213,43 +256,30 @@ export default function AdminDashboard({
 		const delivery = deliveries.find((d) => Number(d.id) === Number(asg.deliveryId));
 		const driver = drivers.find((d) => Number(d.id) === Number(asg.driverId));
 		try {
-			await apiRequest('assignment', 'assignments', {
-				method: 'PUT',
-				path: `/${asg.id}`,
-				body: { ...asg, status: 'COMPLETED' },
-				mode: apiMode
-			});
-			if (delivery) {
-				await apiRequest('delivery', 'deliveries', {
-					method: 'PUT',
-					path: `/${delivery.id}`,
-					body: { ...delivery, status: 'DELIVERED' },
-					mode: apiMode
-				});
+			setLoadingAction(true);
+			const res = await assignmentService.complete(asg.id, 'Khách đã ký nhận hàng (POD)', apiMode);
+			// Ở chế độ Demo local, đồng bộ thêm delivery & driver trong localStorage
+			// Ở chế độ Live API, RabbitMQ Consumer trên delivery-service & driver-service tự xử lý bất đồng bộ!
+			if (res.source === 'demo') {
+				if (delivery) {
+					await deliveryService.update(delivery.id, { ...delivery, status: 'DELIVERED' }, apiMode);
+				}
+				if (driver) {
+					await driverService.update(driver.id, { ...driver, status: 'AVAILABLE' }, apiMode);
+				}
 			}
-			if (driver) {
-				await apiRequest('driver', 'drivers', {
-					method: 'PUT',
-					path: `/${driver.id}`,
-					body: { ...driver, status: 'AVAILABLE' },
-					mode: apiMode
-				});
-			}
-			notify(`Đơn ${asg.trackingCode} đã hoàn tất giao hàng!`);
+			notify(`Đơn ${asg.trackingCode} đã hoàn tất giao hàng (RestClient + RabbitMQ)!`);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
+		} finally {
+			setLoadingAction(false);
 		}
 	}
 
 	async function settlePayment(pay) {
 		try {
-			await apiRequest('payment', 'payments', {
-				method: 'PUT',
-				path: `/${pay.id}`,
-				body: { ...pay, status: 'SETTLED' },
-				mode: apiMode
-			});
+			await paymentService.update(pay.id, { ...pay, status: 'SETTLED' }, apiMode);
 			notify(`Đã đối soát COD cho đơn ${pay.trackingCode}`);
 			await onRefresh();
 		} catch (err) {
@@ -276,7 +306,7 @@ export default function AdminDashboard({
 				<div className="kpi-cell">
 					<p className="kpi-cell__label">Lượt phân công</p>
 					<p className="kpi-cell__value">{assignments.length}</p>
-					<p className="kpi-cell__sub">Giao tiếp Delivery ↔ Driver</p>
+					<p className="kpi-cell__sub">RestClient + RabbitMQ</p>
 				</div>
 				<div className="kpi-cell">
 					<p className="kpi-cell__label">Tổng thu hộ COD</p>
@@ -406,7 +436,8 @@ export default function AdminDashboard({
 																<button
 																	type="button"
 																	className="btn-micro btn-micro--danger"
-																	onClick={() => deleteDelivery(d.id)}
+																	onClick={() => deleteDelivery(d)}
+																	title={d.status === 'DELIVERED' ? 'Đơn đã hoàn tất không được xóa' : 'Xóa vận đơn'}
 																>
 																	Xóa
 																</button>
@@ -498,7 +529,7 @@ export default function AdminDashboard({
 																<button
 																	type="button"
 																	className="btn-micro btn-micro--danger"
-																	onClick={() => deleteDriver(d.id)}
+																	onClick={() => deleteDriver(d)}
 																>
 																	Xóa
 																</button>
@@ -525,7 +556,7 @@ export default function AdminDashboard({
 											Điều phối &amp; Phân công tài xế giao hàng
 										</h3>
 									</div>
-									<span className="badge badge--signal badge--sm">Assignment ↔ Delivery ↔ Driver</span>
+									<span className="badge badge--signal badge--sm">RestClient + RabbitMQ</span>
 								</div>
 
 								<form className="logi-grid-form--3" style={{ alignItems: 'end' }} onSubmit={handleAssign}>
@@ -582,8 +613,8 @@ export default function AdminDashboard({
 									</div>
 
 									<div className="logi-span-full">
-										<button type="submit" className="button button--primary button--md">
-											Xác nhận phân công tài xế
+										<button type="submit" className="button button--primary button--md" disabled={loadingAction}>
+											{loadingAction ? 'Đang xử lý...' : 'Xác nhận phân công tài xế'}
 										</button>
 									</div>
 								</form>
@@ -614,7 +645,12 @@ export default function AdminDashboard({
 													<td><StatusBadge status={a.status} /></td>
 													<td>
 														{a.status !== 'COMPLETED' ? (
-															<button type="button" className="btn-micro" onClick={() => completeAssignment(a)}>
+															<button
+																type="button"
+																className="btn-micro"
+																disabled={loadingAction}
+																onClick={() => completeAssignment(a)}
+															>
 																Xác nhận đã giao
 															</button>
 														) : (
@@ -635,13 +671,29 @@ export default function AdminDashboard({
 					{/* TAB 4: CUSTOMERS & COD */}
 					{activeTab === 'customers' && (
 						<div className="logi-grid-2">
+							{/* Customers CRUD */}
 							<div className="panel" style={{ padding: 0 }}>
-								<div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+								<div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-line)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
 									<div>
 										<p className="label">Customer Service :8084</p>
-										<h3 style={{ fontSize: 'var(--text-h3)' }}>Khách hàng / Shop</h3>
+										<h3 style={{ fontSize: 'var(--text-h3)' }}>Khách hàng / Shop ({filteredCustomers.length})</h3>
 									</div>
-									<span className="badge badge--outline badge--sm">{customers.length}</span>
+									<div style={{ display: 'flex', gap: '0.5rem' }}>
+										<input
+											type="search"
+											className="input-inline"
+											placeholder="Tìm tên, SĐT..."
+											value={customerQuery}
+											onChange={(e) => setCustomerQuery(e.target.value)}
+										/>
+										<button
+											type="button"
+											className="button button--primary button--sm"
+											onClick={() => setCustomerModal({ ...EMPTY_CUSTOMER })}
+										>
+											+ Thêm
+										</button>
+									</div>
 								</div>
 								<div className="table-wrap" tabIndex="0">
 									<table className="table table--flush table--compact">
@@ -651,10 +703,11 @@ export default function AdminDashboard({
 												<th>Liên hệ</th>
 												<th>Địa chỉ</th>
 												<th>Loại</th>
+												<th>CRUD</th>
 											</tr>
 										</thead>
 										<tbody>
-											{customers.map((c) => (
+											{filteredCustomers.map((c) => (
 												<tr key={c.id}>
 													<th>{c.name}</th>
 													<td className="mono" style={{ fontSize: '0.75rem' }}>
@@ -664,6 +717,16 @@ export default function AdminDashboard({
 													</td>
 													<td>{c.defaultAddress}</td>
 													<td><span className="badge badge--outline badge--sm">{c.type}</span></td>
+													<td>
+														<div className="row-actions">
+															<button type="button" className="btn-micro" onClick={() => setCustomerModal({ ...c })}>
+																Sửa
+															</button>
+															<button type="button" className="btn-micro btn-micro--danger" onClick={() => deleteCustomer(c)}>
+																Xóa
+															</button>
+														</div>
+													</td>
 												</tr>
 											))}
 										</tbody>
@@ -671,13 +734,23 @@ export default function AdminDashboard({
 								</div>
 							</div>
 
+							{/* Payments */}
 							<div className="panel" style={{ padding: 0 }}>
-								<div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+								<div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-line)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
 									<div>
 										<p className="label">Payment Service :8085</p>
-										<h3 style={{ fontSize: 'var(--text-h3)' }}>Đối soát cước &amp; COD</h3>
+										<h3 style={{ fontSize: 'var(--text-h3)' }}>Đối soát cước &amp; COD ({filteredPayments.length})</h3>
 									</div>
-									<span className="badge badge--outline badge--sm">{payments.length}</span>
+									<select
+										className="input-inline"
+										value={paymentFilter}
+										onChange={(e) => setPaymentFilter(e.target.value)}
+									>
+										<option value="ALL">Tất cả trạng thái</option>
+										<option value="UNPAID">UNPAID</option>
+										<option value="PENDING_COLLECT">PENDING_COLLECT</option>
+										<option value="SETTLED">SETTLED</option>
+									</select>
 								</div>
 								<div className="table-wrap" tabIndex="0">
 									<table className="table table--flush table--compact">
@@ -691,7 +764,7 @@ export default function AdminDashboard({
 											</tr>
 										</thead>
 										<tbody>
-											{payments.map((p) => (
+											{filteredPayments.map((p) => (
 												<tr key={p.id}>
 													<th className="mono">{p.trackingCode || `#${p.deliveryId}`}</th>
 													<td className="table__cell--numeric">{formatVND(p.shippingFee)}</td>
@@ -756,7 +829,7 @@ export default function AdminDashboard({
 								/>
 							</div>
 							<div className="field">
-								<label className="field__label">Số điện thoại</label>
+								<label className="field__label">Số điện thoại (10-11 số)</label>
 								<input
 									className="field__control"
 									style={{ height: '2.75rem' }}
@@ -816,8 +889,8 @@ export default function AdminDashboard({
 							<button type="button" className="button button--secondary button--sm" onClick={() => setDriverModal(null)}>
 								Hủy
 							</button>
-							<button type="submit" className="button button--primary button--sm">
-								Lưu tài xế
+							<button type="submit" className="button button--primary button--sm" disabled={loadingAction}>
+								{loadingAction ? 'Đang lưu...' : 'Lưu tài xế'}
 							</button>
 						</div>
 					</form>
@@ -979,8 +1052,102 @@ export default function AdminDashboard({
 							<button type="button" className="button button--secondary button--sm" onClick={() => setDeliveryModal(null)}>
 								Hủy
 							</button>
-							<button type="submit" className="button button--primary button--sm">
-								Lưu vận đơn
+							<button type="submit" className="button button--primary button--sm" disabled={loadingAction}>
+								{loadingAction ? 'Đang lưu...' : 'Lưu vận đơn'}
+							</button>
+						</div>
+					</form>
+				</div>
+			)}
+
+			{/* MODAL CUSTOMER */}
+			{customerModal && (
+				<div
+					style={{
+						position: 'fixed',
+						inset: 0,
+						zIndex: 80,
+						backgroundColor: 'rgb(7 42 29 / 0.55)',
+						display: 'grid',
+						placeItems: 'center',
+						padding: '1rem'
+					}}
+				>
+					<form className="logi-modal" style={{ display: 'block' }} onSubmit={saveCustomer}>
+						<div className="logi-modal__head">
+							<h3 style={{ fontSize: 'var(--text-h3)', color: '#fff' }}>
+								{customerModal.id ? `Cập nhật khách hàng #${customerModal.id}` : 'Thêm khách hàng / Shop mới'}
+							</h3>
+							<button
+								type="button"
+								className="btn-micro"
+								style={{ color: '#fff', borderColor: 'var(--paper-30)' }}
+								onClick={() => setCustomerModal(null)}
+							>
+								Đóng
+							</button>
+						</div>
+						<div className="logi-modal__body logi-grid-form">
+							<div className="field">
+								<label className="field__label">Tên khách hàng / Shop</label>
+								<input
+									className="field__control"
+									style={{ height: '2.75rem' }}
+									value={customerModal.name}
+									onChange={(e) => setCustomerModal({ ...customerModal, name: e.target.value })}
+									required
+								/>
+							</div>
+							<div className="field">
+								<label className="field__label">Số điện thoại</label>
+								<input
+									className="field__control"
+									style={{ height: '2.75rem' }}
+									value={customerModal.phone}
+									onChange={(e) => setCustomerModal({ ...customerModal, phone: e.target.value })}
+									required
+								/>
+							</div>
+							<div className="field">
+								<label className="field__label">Email</label>
+								<input
+									type="email"
+									className="field__control"
+									style={{ height: '2.75rem' }}
+									value={customerModal.email || ''}
+									onChange={(e) => setCustomerModal({ ...customerModal, email: e.target.value })}
+								/>
+							</div>
+							<div className="field">
+								<label className="field__label">Loại khách hàng</label>
+								<select
+									className="field__control field__control--select"
+									style={{ height: '2.75rem' }}
+									value={customerModal.type}
+									onChange={(e) => setCustomerModal({ ...customerModal, type: e.target.value })}
+								>
+									<option value="SHOP">SHOP</option>
+									<option value="ENTERPRISE">ENTERPRISE</option>
+									<option value="INDIVIDUAL">INDIVIDUAL</option>
+								</select>
+							</div>
+							<div className="field logi-span-full">
+								<label className="field__label">Địa chỉ lấy hàng mặc định</label>
+								<input
+									className="field__control"
+									style={{ height: '2.75rem' }}
+									value={customerModal.defaultAddress}
+									onChange={(e) => setCustomerModal({ ...customerModal, defaultAddress: e.target.value })}
+									required
+								/>
+							</div>
+						</div>
+						<div className="logi-modal__foot">
+							<button type="button" className="button button--secondary button--sm" onClick={() => setCustomerModal(null)}>
+								Hủy
+							</button>
+							<button type="submit" className="button button--primary button--sm" disabled={loadingAction}>
+								{loadingAction ? 'Đang lưu...' : 'Lưu khách hàng'}
 							</button>
 						</div>
 					</form>

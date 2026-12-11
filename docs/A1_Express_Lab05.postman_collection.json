@@ -1,0 +1,150 @@
+{
+	"info": {
+		"name": "A1 Express Microservices - Lab 05",
+		"description": "Postman Collection kiem thu day du 5 Spring Boot Microservices (CRUD, RestClient, RabbitMQ, Validation/Exception)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Driver Service (:8081)",
+			"item": [
+				{
+					"name": "GET All Drivers (Filter/Search)",
+					"request": { "method": "GET", "url": "http://localhost:8081/api/drivers?status=AVAILABLE" }
+				},
+				{
+					"name": "POST Create Driver",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Nguyễn Văn Tài\",\n  \"phone\": \"0909123456\",\n  \"licensePlate\": \"59X1-999.88\",\n  \"vehicleType\": \"MOTORBIKE\",\n  \"area\": \"Quận 1, Quận 4\",\n  \"status\": \"AVAILABLE\"\n}"
+						},
+						"url": "http://localhost:8081/api/drivers"
+					}
+				},
+				{
+					"name": "POST Create Driver (Validation Error 400)",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"\",\n  \"phone\": \"123\",\n  \"licensePlate\": \"\",\n  \"area\": \"\"\n}"
+						},
+						"url": "http://localhost:8081/api/drivers"
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Delivery Service (:8082)",
+			"item": [
+				{
+					"name": "GET All Deliveries",
+					"request": { "method": "GET", "url": "http://localhost:8082/api/deliveries" }
+				},
+				{
+					"name": "GET Track By Code",
+					"request": { "method": "GET", "url": "http://localhost:8082/api/deliveries/track/A1-2026-001" }
+				},
+				{
+					"name": "GET Customer via RestClient",
+					"request": { "method": "GET", "url": "http://localhost:8082/api/deliveries/customer/1" }
+				},
+				{
+					"name": "POST Create Delivery (RestClient + RabbitMQ)",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customerId\": 1,\n  \"receiverName\": \"Lê Văn Test\",\n  \"receiverPhone\": \"0908111222\",\n  \"deliveryAddress\": \"123 Lê Lợi, Q.1, TP.HCM\",\n  \"packageDesc\": \"Laptop Dell XPS 13\",\n  \"weightKg\": 1.8,\n  \"serviceType\": \"EXPRESS\",\n  \"codAmount\": 2500000\n}"
+						},
+						"url": "http://localhost:8082/api/deliveries"
+					}
+				},
+				{
+					"name": "POST Demo Order RabbitMQ (Lab 04)",
+					"request": { "method": "POST", "url": "http://localhost:8082/api/demo/order" }
+				}
+			]
+		},
+		{
+			"name": "3. Assignment Service (:8083)",
+			"item": [
+				{
+					"name": "GET All Assignments",
+					"request": { "method": "GET", "url": "http://localhost:8083/api/assignments" }
+				},
+				{
+					"name": "POST Create Assignment (RestClient Driver + Delivery)",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deliveryId\": 2,\n  \"driverId\": 1,\n  \"note\": \"Giao nhanh trong buổi sáng\"\n}"
+						},
+						"url": "http://localhost:8083/api/assignments"
+					}
+				},
+				{
+					"name": "PATCH Complete Assignment (RestClient + RabbitMQ delivery.completed)",
+					"request": {
+						"method": "PATCH",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"note\": \"Khách đã ký nhận thành công\"\n}"
+						},
+						"url": "http://localhost:8083/api/assignments/1/complete"
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Customer Service (:8084)",
+			"item": [
+				{
+					"name": "GET All Customers",
+					"request": { "method": "GET", "url": "http://localhost:8084/api/customers" }
+				},
+				{
+					"name": "POST Create Customer",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Shop Hoa Tươi Đà Lạt\",\n  \"phone\": \"0907555444\",\n  \"email\": \"dalatflower@shop.vn\",\n  \"defaultAddress\": \"18 Hai Bà Trưng, Q.1, TP.HCM\",\n  \"type\": \"SHOP\"\n}"
+						},
+						"url": "http://localhost:8084/api/customers"
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Payment Service (:8085)",
+			"item": [
+				{
+					"name": "GET All Payments",
+					"request": { "method": "GET", "url": "http://localhost:8085/api/payments" }
+				},
+				{
+					"name": "PUT Settle COD Payment",
+					"request": {
+						"method": "PUT",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deliveryId\": 1,\n  \"trackingCode\": \"A1-2026-001\",\n  \"shippingFee\": 35000,\n  \"codAmount\": 1250000,\n  \"method\": \"COD\",\n  \"status\": \"SETTLED\"\n}"
+						},
+						"url": "http://localhost:8085/api/payments/1"
+					}
+				}
+			]
+		}
+	]
+}

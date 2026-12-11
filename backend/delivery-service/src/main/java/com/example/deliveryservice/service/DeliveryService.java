@@ -10,6 +10,8 @@ import com.example.deliveryservice.entity.TrackingHistory;
 import com.example.deliveryservice.exception.ResourceNotFoundException;
 import com.example.deliveryservice.messaging.DeliveryEventProducer;
 import com.example.deliveryservice.repository.DeliveryRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ import java.util.UUID;
 @Service
 public class DeliveryService {
 
+    private static final Logger log = LoggerFactory.getLogger(DeliveryService.class);
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private final DeliveryRepository deliveryRepository;
     private final CustomerClient customerClient;
@@ -75,10 +78,20 @@ public class DeliveryService {
         return customerClient.getById(customerId);
     }
 
-    public List<DeliveryResponse> getAll(String status) {
+    public List<DeliveryResponse> getAll(String status, String keyword) {
         List<Delivery> list = (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL"))
                 ? deliveryRepository.findByStatus(status.toUpperCase())
                 : deliveryRepository.findAll();
+
+        if (keyword != null && !keyword.isBlank()) {
+            String q = keyword.trim().toLowerCase();
+            list = list.stream().filter(d ->
+                    (d.getTrackingCode() != null && d.getTrackingCode().toLowerCase().contains(q))
+                            || (d.getSenderName() != null && d.getSenderName().toLowerCase().contains(q))
+                            || (d.getReceiverName() != null && d.getReceiverName().toLowerCase().contains(q))
+                            || (d.getDeliveryAddress() != null && d.getDeliveryAddress().toLowerCase().contains(q))
+            ).toList();
+        }
         return list.stream().map(this::toResponse).toList();
     }
 
@@ -94,11 +107,6 @@ public class DeliveryService {
         return toResponse(delivery);
     }
 
-    /**
-     * Quy trình nghiệp vụ liên Microservices (Lab 03 - Câu C):
-     * Nếu có customerId, gọi Customer Service qua RestClient để kiểm tra thông tin khách hàng,
-     * tính cước phí vận chuyển, lưu Delivery + TrackingHistory trong 1 Transaction.
-     */
     @Transactional
     public DeliveryResponse create(DeliveryRequest request) {
         String senderName = request.senderName();
@@ -142,8 +150,9 @@ public class DeliveryService {
         );
 
         Delivery saved = deliveryRepository.save(delivery);
+        log.info("Đã tạo vận đơn mới {} (ID={})", saved.getTrackingCode(), saved.getId());
 
-        // Lab 04 - Câu D: Gửi sự kiện bất đồng bộ sang Assignment Service qua RabbitMQ
+        // Gửi sự kiện bất đồng bộ sang Assignment Service & Payment Service qua RabbitMQ
         try {
             deliveryEventProducer.publishDeliveryCreated(new DeliveryCreatedEvent(
                     saved.getId(),
@@ -152,10 +161,11 @@ public class DeliveryService {
                     saved.getReceiverName(),
                     saved.getDeliveryAddress(),
                     saved.getServiceType(),
+                    saved.getShippingFee(),
                     saved.getCodAmount()
             ));
         } catch (Exception ex) {
-            System.err.println("[DeliveryService] Không thể gửi Message sang RabbitMQ (có thể RabbitMQ chưa chạy): " + ex.getMessage());
+            log.warn("Không thể gửi Message sang RabbitMQ cho đơn {}: {}", saved.getTrackingCode(), ex.getMessage());
         }
 
         return toResponse(saved);
@@ -194,6 +204,10 @@ public class DeliveryService {
     public void delete(Long id) {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy vận đơn: " + id));
+        if ("DELIVERED".equalsIgnoreCase(existing.getStatus())) {
+            throw new IllegalStateException("Không thể xóa đơn vận chuyển đã giao thành công (DELIVERED)");
+        }
         deliveryRepository.delete(existing);
+        log.info("Đã xóa vận đơn {}", existing.getTrackingCode());
     }
 }
