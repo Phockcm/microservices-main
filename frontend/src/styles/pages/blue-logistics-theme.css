@@ -1,0 +1,318 @@
+/*
+ * A1 Express — Modern Ocean Blue Logistics SaaS Theme
+ * Inspired by Flexport, Shippo & modern B2B SaaS dashboards.
+ */
+
+/* ── Header & Brand ────────────────────────────────────────────────────── */
+.site-header {
+	background: linear-gradient(90deg, #092140 0%, #0f3a70 60%, #154d94 100%) !important;
+	backdrop-filter: blur(12px);
+	box-shadow: 0 4px 20px -6px rgb(9 33 64 / 0.35);
+}
+
+.logo__mark {
+	border-radius: 0.5rem;
+	background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+	color: #fff;
+	font-weight: 700;
+	box-shadow: 0 2px 10px rgb(56 189 248 / 0.35);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.button {
+	border-radius: 0.5rem;
+	font-family: var(--font-sans);
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: none;
+	box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+	transition:
+		background-color 180ms ease,
+		border-color 180ms ease,
+		box-shadow 180ms ease,
+		transform 120ms ease;
+}
+
+.button:active:not(:disabled) {
+	transform: translateY(1px);
+}
+
+.button--primary {
+	background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+	color: #fff;
+}
+
+.button--primary:hover:not(:disabled) {
+	background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+	box-shadow: 0 6px 18px -4px rgb(37 99 235 / 0.45);
+}
+
+.button--accent {
+	background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+	color: #092140;
+	font-weight: 700;
+}
+
+.button--accent:hover:not(:disabled) {
+	background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+	box-shadow: 0 6px 18px -4px rgb(56 189 248 / 0.45);
+}
+
+.button--secondary {
+	background-color: var(--color-surface);
+	border-color: var(--color-line);
+	color: var(--color-ink);
+}
+
+.button--secondary:hover:not(:disabled) {
+	border-color: #93c5fd;
+	background-color: #eff6ff;
+	color: #1d4ed8;
+}
+
+.btn-micro {
+	border-radius: 0.375rem;
+	font-family: var(--font-sans);
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: 0.01em;
+}
+
+/* ── Badges ────────────────────────────────────────────────────────────── */
+.badge {
+	border-radius: 9999px;
+	font-family: var(--font-sans);
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: 0.02em;
+}
+
+.badge--sm {
+	height: 1.45rem;
+	padding-inline: 0.625rem;
+	font-size: 0.6875rem;
+}
+
+.badge--md {
+	height: 1.75rem;
+	padding-inline: 0.75rem;
+	font-size: 0.75rem;
+}
+
+.badge--signal {
+	background-color: #dbeafe;
+	color: #1d4ed8;
+	border-color: #bfdbfe;
+}
+
+.badge--affirm {
+	background-color: #dcfce7;
+	color: #15803d;
+	border-color: #bbf7d0;
+}
+
+.badge--caution {
+	background-color: #fef3c7;
+	color: #b45309;
+	border-color: #fde68a;
+}
+
+.badge--danger {
+	background-color: #fee2e2;
+	color: #b91c1c;
+	border-color: #fecaca;
+}
+
+.badge--moss {
+	background-color: #e0f2fe;
+	color: #0369a1;
+	border-color: #bae6fd;
+}
+
+/* ── Hero Band (Client Portal) ─────────────────────────────────────────── */
+.logi-hero {
+	background:
+		radial-gradient(circle at 82% 22%, rgb(56 189 248 / 0.22) 0%, transparent 45%),
+		radial-gradient(circle at 12% 85%, rgb(37 99 235 / 0.28) 0%, transparent 45%),
+		linear-gradient(135deg, #092140 0%, #0f3a70 55%, #16519c 100%);
+	border-bottom: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.logi-hero__dot {
+	border-radius: 9999px;
+	box-shadow: 0 0 10px #38bdf8;
+}
+
+.track-box {
+	background: rgb(9 33 64 / 0.72);
+	backdrop-filter: blur(12px);
+	border: 1px solid rgb(147 197 253 / 0.28);
+	border-radius: 0.875rem;
+	box-shadow: 0 20px 44px -16px rgb(4 16 34 / 0.6);
+}
+
+.track-box__input {
+	border-radius: 0.5rem;
+	background-color: rgb(255 255 255 / 0.08);
+	border-color: rgb(147 197 253 / 0.3);
+}
+
+.track-box__input:focus {
+	background-color: rgb(255 255 255 / 0.14);
+	border-color: #38bdf8;
+	box-shadow: 0 0 0 3px rgb(56 189 248 / 0.2);
+}
+
+.track-chip {
+	border-radius: 9999px;
+	padding: 0.25rem 0.65rem;
+	background: rgb(255 255 255 / 0.08);
+}
+
+.track-chip:hover {
+	background: rgb(56 189 248 / 0.16);
+}
+
+/* ── KPI Strip & Panels ────────────────────────────────────────────────── */
+.kpi-strip {
+	background-color: var(--color-surface);
+	border-bottom: 1px solid var(--color-line);
+	box-shadow: 0 2px 12px -6px rgb(15 23 42 / 0.08);
+}
+
+.kpi-cell {
+	transition: background-color 150ms ease;
+}
+
+.kpi-cell:hover {
+	background-color: #f8fbff;
+}
+
+.kpi-cell__value {
+	color: #0f3a70;
+}
+
+.panel {
+	background-color: var(--color-surface);
+	border: 1px solid var(--color-line);
+	border-radius: 0.875rem;
+	box-shadow: var(--shadow-card);
+}
+
+.panel__head {
+	border-bottom: 1px solid var(--color-line);
+}
+
+/* ── Forms & Controls ──────────────────────────────────────────────────── */
+.field__control,
+.input-inline {
+	border-radius: 0.5rem;
+	border-color: var(--color-line);
+	transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field__control:focus,
+.input-inline:focus {
+	outline: none;
+	border-color: #2563eb;
+	box-shadow: 0 0 0 3px rgb(37 99 235 / 0.15);
+}
+
+/* ── Timeline Steps (4 stages) ─────────────────────────────────────────── */
+.track-steps__fill {
+	background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%);
+}
+
+.track-step--done .track-step__dot,
+.track-step--active .track-step__dot {
+	border-radius: 9999px;
+	background-color: #2563eb;
+	border-color: #2563eb;
+	box-shadow: 0 0 0 4px rgb(37 99 235 / 0.18);
+}
+
+.track-step__dot {
+	border-radius: 9999px;
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+.data-table th {
+	background-color: #eff6ff;
+	color: #1e3a8a;
+	font-weight: 700;
+	border-bottom: 1px solid #bfdbfe;
+}
+
+.data-table tbody tr {
+	transition: background-color 120ms ease;
+}
+
+.data-table tbody tr:hover {
+	background-color: #f8fbff;
+}
+
+/* ── Admin Service Bar & Tabs ──────────────────────────────────────────── */
+.service-bar {
+	background-color: #0b2950;
+	border-bottom: 1px solid rgb(147 197 253 / 0.18);
+}
+
+.service-pill {
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.08);
+	border: 1px solid rgb(147 197 253 / 0.2);
+}
+
+.admin-tabs {
+	gap: 0.35rem;
+	padding: 0.35rem;
+	background-color: #e8eff8;
+	border-radius: 0.75rem;
+	border-bottom: 0;
+}
+
+.admin-tab {
+	border-radius: 0.5rem;
+	font-weight: 600;
+	transition: all 150ms ease;
+}
+
+.admin-tab--active,
+.admin-tab[aria-selected='true'] {
+	background-color: #ffffff;
+	color: #1d4ed8;
+	box-shadow: 0 2px 6px rgb(15 23 42 / 0.08);
+}
+
+/* ── Login Split Card ──────────────────────────────────────────────────── */
+.login-split {
+	display: grid;
+	grid-template-columns: 1fr;
+	border-radius: 1rem;
+	overflow: hidden;
+	border: 1px solid var(--color-line);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-raised);
+}
+
+@media (width >= 48rem) {
+	.login-split {
+		grid-template-columns: 0.95fr 1.05fr;
+	}
+}
+
+.login-split__brand {
+	background:
+		radial-gradient(circle at 80% 15%, rgb(56 189 248 / 0.28) 0%, transparent 50%),
+		linear-gradient(155deg, #092140 0%, #124482 60%, #1d4ed8 100%);
+	color: #fff;
+	padding: 2.5rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 2rem;
+}
+
+.login-split__form {
+	padding: 2.5rem;
+}
