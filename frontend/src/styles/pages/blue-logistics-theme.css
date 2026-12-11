@@ -1,61 +1,125 @@
 /*
- * A1 Express — Modern Ocean Blue Logistics SaaS Theme
- * Inspired by Flexport, Shippo & modern B2B SaaS dashboards.
+ * A1 Express — Ocean Blue Logistics Theme (Inspired by express.io.vn)
+ * -------------------------------------------------------------------
+ * Structural DNA from express.io.vn:
+ *  · 18px subtle dot-grid backdrop
+ *  · Crisp 1.5px bordered cards (border-radius: 10px)
+ *  · Pill-strip navigation inside floating rounded header
+ *  · Hero with interactive node-network canvas, monospace eyebrow badge, 2-line H1
+ *  · 3-column feature cards with 40x40 colored icon boxes & hover micro-lift
+ *  · Light / Dark mode toggle in Ocean & Midnight Blue
  */
 
-/* ── Header & Brand ────────────────────────────────────────────────────── */
+/* ── Global Dot-Grid Backdrop & Dark Mode Tokens ───────────────────────── */
+body {
+	background-color: var(--color-canvas);
+	background-image: radial-gradient(rgb(37 99 235 / 0.085) 1px, transparent 1px);
+	background-size: 18px 18px;
+}
+
+:root[data-theme='dark'] {
+	--color-canvas: #07111f;
+	--color-canvas-2: #0c1b30;
+	--color-surface: #0e2038;
+	--color-line: #1d3960;
+	--color-ink: #f1f5f9;
+	--color-ink-2: #cbd5e1;
+	--color-ink-3: #94a3b8;
+	--color-ink-4: #64748b;
+	--color-ink-5: #334155;
+	--color-signal: #1d4ed8;
+	--color-signal-dark: #09172b;
+	--color-signal-bright: #38bdf8;
+	--color-signal-tint: #132a4a;
+	--shadow-card: 0 8px 24px rgb(0 0 0 / 0.42);
+	--shadow-raised: 0 16px 36px rgb(0 0 0 / 0.52);
+}
+
+:root[data-theme='dark'] body {
+	background-color: #07111f;
+	background-image: radial-gradient(rgb(56 189 248 / 0.08) 1px, transparent 1px);
+	background-size: 18px 18px;
+}
+
+/* ── Header & Pill-Strip Navigation (express.io.vn style) ──────────────── */
 .site-header {
-	background: linear-gradient(90deg, #092140 0%, #0f3a70 60%, #154d94 100%) !important;
+	background: linear-gradient(90deg, #091d3a 0%, #0f3264 60%, #15468a 100%) !important;
+	border-bottom: 1.5px solid rgb(56 189 248 / 0.22) !important;
 	backdrop-filter: blur(12px);
-	box-shadow: 0 4px 20px -6px rgb(9 33 64 / 0.35);
+	box-shadow: 0 6px 24px -8px rgb(4 16 34 / 0.45);
 }
 
 .logo__mark {
-	border-radius: 0.5rem;
-	background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+	width: 2.125rem;
+	height: 2.125rem;
+	border-radius: 7px;
+	background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
 	color: #fff;
-	font-weight: 700;
-	box-shadow: 0 2px 10px rgb(56 189 248 / 0.35);
+	font-weight: 800;
+	box-shadow: 0 4px 12px rgb(14 165 233 / 0.35);
 }
 
-/* ── Buttons ───────────────────────────────────────────────────────────── */
+.primary-nav {
+	background: rgb(255 255 255 / 0.07);
+	border: 1px solid rgb(255 255 255 / 0.14);
+	border-radius: 9px;
+	padding: 0.25rem;
+	gap: 0.25rem;
+}
+
+.primary-nav .nav-link {
+	border-radius: 6px;
+	padding: 0.35rem 0.75rem;
+	font-weight: 700;
+	font-size: 0.8125rem;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+.primary-nav .nav-link[aria-current='page'] {
+	background: rgb(56 189 248 / 0.16);
+	color: #38bdf8 !important;
+}
+
+/* ── Buttons (7px radius, 1.5px border, micro-lift) ────────────────────── */
 .button {
-	border-radius: 0.5rem;
+	border-radius: 7px;
+	border-width: 1.5px;
 	font-family: var(--font-sans);
-	font-weight: 600;
-	letter-spacing: 0.02em;
+	font-weight: 700;
+	letter-spacing: 0.01em;
 	text-transform: none;
-	box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
 	transition:
-		background-color 180ms ease,
-		border-color 180ms ease,
-		box-shadow 180ms ease,
+		background-color 160ms ease,
+		border-color 160ms ease,
+		box-shadow 160ms ease,
 		transform 120ms ease;
 }
 
-.button:active:not(:disabled) {
-	transform: translateY(1px);
+.button:hover:not(:disabled) {
+	transform: translateY(-1px);
 }
 
 .button--primary {
 	background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+	border-color: #3b82f6;
 	color: #fff;
 }
 
 .button--primary:hover:not(:disabled) {
 	background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-	box-shadow: 0 6px 18px -4px rgb(37 99 235 / 0.45);
+	box-shadow: 0 6px 18px rgb(37 99 235 / 0.35);
 }
 
 .button--accent {
 	background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
-	color: #092140;
-	font-weight: 700;
+	border-color: #7dd3fc;
+	color: #07162b;
+	font-weight: 800;
 }
 
 .button--accent:hover:not(:disabled) {
 	background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
-	box-shadow: 0 6px 18px -4px rgb(56 189 248 / 0.45);
+	box-shadow: 0 6px 18px rgb(56 189 248 / 0.35);
 }
 
 .button--secondary {
@@ -65,232 +129,330 @@
 }
 
 .button--secondary:hover:not(:disabled) {
-	border-color: #93c5fd;
-	background-color: #eff6ff;
-	color: #1d4ed8;
+	border-color: #38bdf8;
+	background-color: var(--color-signal-tint);
+	color: var(--color-signal-bright);
 }
 
 .btn-micro {
-	border-radius: 0.375rem;
+	border-radius: 6px;
+	border-width: 1.5px;
 	font-family: var(--font-sans);
-	font-weight: 600;
+	font-weight: 700;
 	text-transform: none;
 	letter-spacing: 0.01em;
 }
 
 /* ── Badges ────────────────────────────────────────────────────────────── */
 .badge {
-	border-radius: 9999px;
-	font-family: var(--font-sans);
-	font-weight: 600;
-	text-transform: none;
-	letter-spacing: 0.02em;
+	border-radius: 6px;
+	font-family: var(--font-mono);
+	font-weight: 700;
+	letter-spacing: 0.03em;
 }
 
 .badge--sm {
 	height: 1.45rem;
-	padding-inline: 0.625rem;
+	padding-inline: 0.55rem;
 	font-size: 0.6875rem;
 }
 
 .badge--md {
 	height: 1.75rem;
-	padding-inline: 0.75rem;
+	padding-inline: 0.7rem;
 	font-size: 0.75rem;
 }
 
 .badge--signal {
-	background-color: #dbeafe;
-	color: #1d4ed8;
-	border-color: #bfdbfe;
+	background-color: rgb(37 99 235 / 0.14);
+	color: #2563eb;
+	border-color: rgb(37 99 235 / 0.3);
+}
+
+:root[data-theme='dark'] .badge--signal {
+	color: #60a5fa;
 }
 
 .badge--affirm {
-	background-color: #dcfce7;
+	background-color: rgb(22 163 74 / 0.14);
 	color: #15803d;
-	border-color: #bbf7d0;
+	border-color: rgb(22 163 74 / 0.3);
+}
+
+:root[data-theme='dark'] .badge--affirm {
+	color: #4ade80;
 }
 
 .badge--caution {
-	background-color: #fef3c7;
+	background-color: rgb(245 158 11 / 0.14);
 	color: #b45309;
-	border-color: #fde68a;
+	border-color: rgb(245 158 11 / 0.35);
+}
+
+:root[data-theme='dark'] .badge--caution {
+	color: #fbbf24;
 }
 
 .badge--danger {
-	background-color: #fee2e2;
+	background-color: rgb(220 38 38 / 0.14);
 	color: #b91c1c;
-	border-color: #fecaca;
+	border-color: rgb(220 38 38 / 0.3);
+}
+
+:root[data-theme='dark'] .badge--danger {
+	color: #f87171;
 }
 
 .badge--moss {
-	background-color: #e0f2fe;
+	background-color: rgb(14 165 233 / 0.14);
 	color: #0369a1;
-	border-color: #bae6fd;
+	border-color: rgb(14 165 233 / 0.3);
 }
 
-/* ── Hero Band (Client Portal) ─────────────────────────────────────────── */
+:root[data-theme='dark'] .badge--moss {
+	color: #38bdf8;
+}
+
+/* ── Hero Card (express.io.vn particle-canvas & eyebrow badge) ─────────── */
 .logi-hero {
-	background:
-		radial-gradient(circle at 82% 22%, rgb(56 189 248 / 0.22) 0%, transparent 45%),
-		radial-gradient(circle at 12% 85%, rgb(37 99 235 / 0.28) 0%, transparent 45%),
-		linear-gradient(135deg, #092140 0%, #0f3a70 55%, #16519c 100%);
-	border-bottom: 1px solid rgb(255 255 255 / 0.12);
+	position: relative;
+	overflow: hidden;
+	background: linear-gradient(145deg, #08182e 0%, #0e2c57 52%, #154587 100%);
+	border-bottom: 1.5px solid rgb(56 189 248 / 0.22);
+}
+
+.logi-hero .shell {
+	position: relative;
+	z-index: 2;
+}
+
+.logi-hero__eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.35rem 0.75rem;
+	border-radius: 6px;
+	background: rgb(56 189 248 / 0.12);
+	border: 1px solid rgb(56 189 248 / 0.32);
+	color: #7dd3fc;
+	font-weight: 700;
 }
 
 .logi-hero__dot {
 	border-radius: 9999px;
+	background-color: #38bdf8;
 	box-shadow: 0 0 10px #38bdf8;
 }
 
+.logi-hero__highlight {
+	color: #38bdf8;
+}
+
 .track-box {
-	background: rgb(9 33 64 / 0.72);
+	background: rgb(9 23 43 / 0.82);
 	backdrop-filter: blur(12px);
-	border: 1px solid rgb(147 197 253 / 0.28);
-	border-radius: 0.875rem;
-	box-shadow: 0 20px 44px -16px rgb(4 16 34 / 0.6);
+	border: 1.5px solid rgb(56 189 248 / 0.28);
+	border-radius: 10px;
+	box-shadow: 0 16px 36px -12px rgb(4 12 24 / 0.65);
 }
 
 .track-box__input {
-	border-radius: 0.5rem;
-	background-color: rgb(255 255 255 / 0.08);
-	border-color: rgb(147 197 253 / 0.3);
+	border-radius: 7px;
+	border-width: 1.5px;
+	background-color: rgb(255 255 255 / 0.06);
+	border-color: rgb(147 197 253 / 0.28);
 }
 
 .track-box__input:focus {
-	background-color: rgb(255 255 255 / 0.14);
 	border-color: #38bdf8;
 	box-shadow: 0 0 0 3px rgb(56 189 248 / 0.2);
 }
 
 .track-chip {
-	border-radius: 9999px;
-	padding: 0.25rem 0.65rem;
-	background: rgb(255 255 255 / 0.08);
+	border-radius: 6px;
+	border-width: 1px;
+	padding: 0.25rem 0.6rem;
+	background: rgb(255 255 255 / 0.06);
 }
 
-.track-chip:hover {
-	background: rgb(56 189 248 / 0.16);
+/* ── 3-Column Feature Cards (express.io.vn #features-section) ──────────── */
+.exp-features-band {
+	padding-block: 2rem 0.5rem;
 }
 
-/* ── KPI Strip & Panels ────────────────────────────────────────────────── */
+.exp-features {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+	gap: 0.875rem;
+}
+
+.exp-feature-card {
+	background-color: var(--color-surface);
+	border: 1.5px solid var(--color-line);
+	border-radius: 10px;
+	padding: 1.25rem 1.35rem;
+	transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+	box-shadow: var(--shadow-card);
+}
+
+.exp-feature-card:hover {
+	transform: translateY(-2px);
+	border-color: #38bdf8;
+}
+
+.exp-feature-card__icon {
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 8px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.15rem;
+	margin-bottom: 0.85rem;
+}
+
+.exp-feature-card__icon--amber {
+	background: rgb(245 158 11 / 0.14);
+	color: #f59e0b;
+	border: 1px solid rgb(245 158 11 / 0.28);
+}
+
+.exp-feature-card__icon--sky {
+	background: rgb(56 189 248 / 0.14);
+	color: #0ea5e9;
+	border: 1px solid rgb(56 189 248 / 0.3);
+}
+
+.exp-feature-card__icon--blue {
+	background: rgb(37 99 235 / 0.14);
+	color: #2563eb;
+	border: 1px solid rgb(37 99 235 / 0.28);
+}
+
+.exp-feature-card__title {
+	font-size: 1.02rem;
+	font-weight: 800;
+	color: var(--color-ink);
+	margin-bottom: 0.35rem;
+}
+
+.exp-feature-card__desc {
+	font-size: 0.875rem;
+	line-height: 1.55;
+	color: var(--color-ink-3);
+}
+
+/* ── KPI Strip, Panels, Forms & Tables ─────────────────────────────────── */
 .kpi-strip {
 	background-color: var(--color-surface);
-	border-bottom: 1px solid var(--color-line);
-	box-shadow: 0 2px 12px -6px rgb(15 23 42 / 0.08);
-}
-
-.kpi-cell {
-	transition: background-color 150ms ease;
-}
-
-.kpi-cell:hover {
-	background-color: #f8fbff;
+	border-bottom: 1.5px solid var(--color-line);
 }
 
 .kpi-cell__value {
-	color: #0f3a70;
+	color: var(--color-signal-bright);
 }
 
 .panel {
 	background-color: var(--color-surface);
-	border: 1px solid var(--color-line);
-	border-radius: 0.875rem;
+	border: 1.5px solid var(--color-line);
+	border-radius: 10px;
 	box-shadow: var(--shadow-card);
 }
 
 .panel__head {
-	border-bottom: 1px solid var(--color-line);
+	border-bottom: 1.5px solid var(--color-line);
 }
 
-/* ── Forms & Controls ──────────────────────────────────────────────────── */
 .field__control,
 .input-inline {
-	border-radius: 0.5rem;
+	border-radius: 7px;
+	border-width: 1.5px;
 	border-color: var(--color-line);
-	transition: border-color 150ms ease, box-shadow 150ms ease;
+	background-color: var(--color-surface);
+	color: var(--color-ink);
 }
 
 .field__control:focus,
 .input-inline:focus {
 	outline: none;
-	border-color: #2563eb;
-	box-shadow: 0 0 0 3px rgb(37 99 235 / 0.15);
+	border-color: #38bdf8;
+	box-shadow: 0 0 0 3px rgb(56 189 248 / 0.18);
 }
 
-/* ── Timeline Steps (4 stages) ─────────────────────────────────────────── */
+.tracking-card {
+	border-radius: 10px;
+	border: 1.5px solid var(--color-line);
+	background-color: var(--color-surface);
+	color: var(--color-ink);
+}
+
 .track-steps__fill {
 	background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%);
 }
 
+.track-step__dot,
 .track-step--done .track-step__dot,
 .track-step--active .track-step__dot {
 	border-radius: 9999px;
+}
+
+.track-step--done .track-step__dot,
+.track-step--active .track-step__dot {
 	background-color: #2563eb;
-	border-color: #2563eb;
-	box-shadow: 0 0 0 4px rgb(37 99 235 / 0.18);
+	border-color: #38bdf8;
+	box-shadow: 0 0 0 4px rgb(56 189 248 / 0.22);
 }
 
-.track-step__dot {
-	border-radius: 9999px;
-}
-
-/* ── Tables ────────────────────────────────────────────────────────────── */
 .data-table th {
-	background-color: #eff6ff;
-	color: #1e3a8a;
+	background-color: var(--color-signal-tint);
+	color: var(--color-ink);
 	font-weight: 700;
-	border-bottom: 1px solid #bfdbfe;
-}
-
-.data-table tbody tr {
-	transition: background-color 120ms ease;
+	border-bottom: 1.5px solid var(--color-line);
 }
 
 .data-table tbody tr:hover {
-	background-color: #f8fbff;
+	background-color: var(--color-signal-tint);
 }
 
 /* ── Admin Service Bar & Tabs ──────────────────────────────────────────── */
 .service-bar {
-	background-color: #0b2950;
-	border-bottom: 1px solid rgb(147 197 253 / 0.18);
+	background-color: #091d3a;
+	border-bottom: 1.5px solid rgb(56 189 248 / 0.2);
 }
 
 .service-pill {
-	border-radius: 9999px;
-	background: rgb(255 255 255 / 0.08);
-	border: 1px solid rgb(147 197 253 / 0.2);
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.06);
+	border: 1px solid rgb(56 189 248 / 0.22);
 }
 
 .admin-tabs {
 	gap: 0.35rem;
 	padding: 0.35rem;
-	background-color: #e8eff8;
-	border-radius: 0.75rem;
-	border-bottom: 0;
+	background-color: var(--color-canvas-2);
+	border: 1.5px solid var(--color-line);
+	border-radius: 10px;
 }
 
 .admin-tab {
-	border-radius: 0.5rem;
-	font-weight: 600;
-	transition: all 150ms ease;
+	border-radius: 7px;
+	font-weight: 700;
 }
 
 .admin-tab--active,
 .admin-tab[aria-selected='true'] {
-	background-color: #ffffff;
-	color: #1d4ed8;
-	box-shadow: 0 2px 6px rgb(15 23 42 / 0.08);
+	background-color: var(--color-surface);
+	color: var(--color-signal-bright);
+	box-shadow: 0 2px 8px rgb(15 23 42 / 0.12);
 }
 
 /* ── Login Split Card ──────────────────────────────────────────────────── */
 .login-split {
 	display: grid;
 	grid-template-columns: 1fr;
-	border-radius: 1rem;
+	border-radius: 10px;
 	overflow: hidden;
-	border: 1px solid var(--color-line);
+	border: 1.5px solid var(--color-line);
 	background: var(--color-surface);
 	box-shadow: var(--shadow-raised);
 }
@@ -303,8 +465,8 @@
 
 .login-split__brand {
 	background:
-		radial-gradient(circle at 80% 15%, rgb(56 189 248 / 0.28) 0%, transparent 50%),
-		linear-gradient(155deg, #092140 0%, #124482 60%, #1d4ed8 100%);
+		radial-gradient(circle at 80% 15%, rgb(56 189 248 / 0.25) 0%, transparent 50%),
+		linear-gradient(155deg, #08182e 0%, #0e2c57 58%, #1d4ed8 100%);
 	color: #fff;
 	padding: 2.5rem;
 	display: flex;

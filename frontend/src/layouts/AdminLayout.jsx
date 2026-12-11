@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, currentUser }) {
 	return (
@@ -47,6 +48,7 @@ export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, curren
 						</ul>
 
 						<div className="header-tools">
+							<ThemeToggle />
 							<Link
 								to="/login"
 								className="badge badge--outline-light badge--md"

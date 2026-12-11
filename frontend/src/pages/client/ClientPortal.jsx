@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import HeroParticles from '../../components/HeroParticles';
 import StatusBadge from '../../components/StatusBadge';
 import { calcShippingFee, formatVND } from '../../services/api';
 import { deliveryService } from '../../services/deliveryService';
@@ -99,17 +100,18 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 		<>
 			{/* 01. HERO & TRA CỨU */}
 			<section className="logi-hero" id="tracking" style={{ paddingTop: '3.5rem' }}>
+				<HeroParticles />
 				<div className="shell">
 					<div className="logi-hero__grid">
 						<div>
 							<p className="logi-hero__eyebrow">
 								<span className="logi-hero__dot" aria-hidden="true" />
-								React JSX Frontend · Spring Boot Microservices
+								5 MICROSERVICES · RESTCLIENT &amp; RABBITMQ 24/7
 							</p>
 							<h1 className="logi-hero__title">
-								Giao hàng chính xác.
+								Theo Dõi Đơn Hàng
 								<br />
-								Theo dõi từng chặng.
+								<span className="logi-hero__highlight">Chưa Bao Giờ Dễ Đến Thế</span>
 							</h1>
 							<p className="logi-hero__lead">
 								Tạo vận đơn trực tuyến, ước tính cước phí minh bạch và kiểm tra hành trình kiện hàng theo thời gian thực qua REST API Java.
@@ -257,6 +259,43 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 						{dataSource === 'live' ? 'LIVE JAVA API' : 'DEMO LOCAL'}
 					</p>
 					<p className="kpi-cell__sub">Port 8082 (MySQL · delivery_db)</p>
+				</div>
+			</section>
+
+			{/* FEATURE CARDS (Inspired by express.io.vn) */}
+			<section className="exp-features-band" aria-label="Tính năng nổi bật">
+				<div className="shell">
+					<div className="exp-features">
+						<article className="exp-feature-card">
+							<div className="exp-feature-card__icon exp-feature-card__icon--amber" aria-hidden="true">
+								⚡
+							</div>
+							<h3 className="exp-feature-card__title">Thông Báo &amp; Trạng Thái Tức Thời</h3>
+							<p className="exp-feature-card__desc">
+								Theo dõi 4 chặng giao hàng theo thời gian thực, đồng bộ trạng thái tự động qua RabbitMQ giữa các service.
+							</p>
+						</article>
+
+						<article className="exp-feature-card">
+							<div className="exp-feature-card__icon exp-feature-card__icon--sky" aria-hidden="true">
+								🌐
+							</div>
+							<h3 className="exp-feature-card__title">5 Microservices Độc Lập</h3>
+							<p className="exp-feature-card__desc">
+								Kiến trúc tách biệt Driver, Delivery, Assignment, Customer và Payment với 5 MySQL Database riêng biệt.
+							</p>
+						</article>
+
+						<article className="exp-feature-card">
+							<div className="exp-feature-card__icon exp-feature-card__icon--blue" aria-hidden="true">
+								🖥
+							</div>
+							<h3 className="exp-feature-card__title">Web Dashboard Điều Phối</h3>
+							<p className="exp-feature-card__desc">
+								Quản lý vận đơn, ghép tài xế thông minh, theo dõi sức khỏe service và đối soát tiền thu hộ COD tập trung.
+							</p>
+						</article>
+					</div>
 				</div>
 			</section>
 
