@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import ServiceHealthBar from '../../components/ServiceHealthBar';
 import StatusBadge from '../../components/StatusBadge';
-import { calcShippingFee, formatVND } from '../../services/api';
+import { calcShippingFee, formatVND, SERVICES } from '../../services/api';
 import { assignmentService } from '../../services/assignmentService';
 import { customerService } from '../../services/customerService';
 import { deliveryService } from '../../services/deliveryService';
@@ -287,57 +286,162 @@ export default function AdminDashboard({
 		}
 	}
 
+	const navItems = [
+		{ id: 'deliveries', icon: '📦', label: 'Đơn vận chuyển', port: ':8082', count: deliveries.length },
+		{ id: 'drivers', icon: '🚚', label: 'Tài xế & Xe', port: ':8081', count: drivers.length },
+		{ id: 'assignments', icon: '⚡', label: 'Điều phối & MQ', port: ':8083', count: assignments.length },
+		{ id: 'customers', icon: '💳', label: 'Khách hàng & COD', port: ':8084/85', count: customers.length }
+	];
+
+	const activeMeta = navItems.find((n) => n.id === activeTab) || navItems[0];
+	const upServicesCount = Object.values(SERVICES).filter((s) => health[s.key] === true).length;
+
 	return (
 		<>
-			<ServiceHealthBar health={health} onResetDemo={onResetDemo} />
+		<div className="admin-workspace">
+			{/* LEFT COMMAND SIDEBAR */}
+			<aside className="admin-sidebar" aria-label="Menu điều hành quản trị">
+				<div className="admin-sidebar__section">
+					<p className="admin-sidebar__heading">Nghiệp vụ điều phối</p>
+					<nav className="admin-sidebar__nav" role="tablist">
+						{navItems.map((item) => (
+							<button
+								key={item.id}
+								type="button"
+								role="tab"
+								aria-selected={activeTab === item.id}
+								className={`admin-nav-item ${activeTab === item.id ? 'is-active' : ''}`}
+								onClick={() => setActiveTab(item.id)}
+							>
+								<span className="admin-nav-item__icon" aria-hidden="true">{item.icon}</span>
+								<span className="admin-nav-item__body">
+									<span className="admin-nav-item__title">{item.label}</span>
+									<span className="admin-nav-item__port mono">{item.port}</span>
+								</span>
+								<span className="admin-nav-item__count mono">{item.count}</span>
+							</button>
+						))}
+					</nav>
+				</div>
 
-			{/* KPI Strip */}
-			<section className="kpi-strip">
-				<div className="kpi-cell">
-					<p className="kpi-cell__label">Tổng đơn vận chuyển</p>
-					<p className="kpi-cell__value">{deliveries.length}</p>
-					<p className="kpi-cell__sub">{pendingOrders.length} đơn chờ lấy hàng</p>
-				</div>
-				<div className="kpi-cell">
-					<p className="kpi-cell__label">Tài xế sẵn sàng</p>
-					<p className="kpi-cell__value">{availDrivers.length}</p>
-					<p className="kpi-cell__sub">Trên tổng {drivers.length} tài xế</p>
-				</div>
-				<div className="kpi-cell">
-					<p className="kpi-cell__label">Lượt phân công</p>
-					<p className="kpi-cell__value">{assignments.length}</p>
-					<p className="kpi-cell__sub">RestClient + RabbitMQ</p>
-				</div>
-				<div className="kpi-cell">
-					<p className="kpi-cell__label">Tổng thu hộ COD</p>
-					<p className="kpi-cell__value" style={{ fontSize: '1.5rem' }}>{formatVND(totalCod)}</p>
-					<p className="kpi-cell__sub">Payment Service :8085</p>
-				</div>
-			</section>
-
-			{/* Tabs */}
-			<div className="admin-tabs" role="tablist">
-				{[
-					{ id: 'deliveries', label: '01 · Đơn vận chuyển (:8082)' },
-					{ id: 'drivers', label: '02 · Tài xế / Shipper (:8081)' },
-					{ id: 'assignments', label: '03 · Phân công giao hàng (:8083)' },
-					{ id: 'customers', label: '04 · Khách hàng & COD (:8084 / :8085)' }
-				].map((t) => (
+				<div className="admin-sidebar__section admin-sidebar__health">
+					<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+						<p className="admin-sidebar__heading" style={{ marginBottom: 0 }}>Sức khỏe Microservices</p>
+						<span className="badge badge--affirm badge--sm">{upServicesCount}/5 UP</span>
+					</div>
+					<div className="admin-health-list">
+						{Object.values(SERVICES).map((svc) => {
+							const isUp = health[svc.key];
+							const dotClass =
+								isUp === true
+									? 'status-dot status-dot--up'
+									: isUp === false
+										? 'status-dot status-dot--down'
+										: 'status-dot';
+							return (
+								<div className="admin-health-row" key={svc.key}>
+									<span className={dotClass} />
+									<span className="admin-health-row__name">{svc.label}</span>
+									<span className="admin-health-row__state mono">
+										{isUp === true ? 'ONLINE' : isUp === false ? 'OFFLINE' : '...'}
+									</span>
+								</div>
+							);
+						})}
+					</div>
 					<button
-						key={t.id}
 						type="button"
-						role="tab"
-						aria-selected={activeTab === t.id}
-						className={`admin-tab ${activeTab === t.id ? 'is-active' : ''}`}
-						onClick={() => setActiveTab(t.id)}
+						className="button button--secondary button--sm button--full"
+						style={{ marginTop: '0.85rem' }}
+						onClick={onResetDemo}
 					>
-						{t.label}
+						Khôi phục dữ liệu mẫu
 					</button>
-				))}
-			</div>
+				</div>
+			</aside>
 
-			<section className="logi-section" style={{ paddingBlock: '2.5rem' }}>
-				<div className="shell">
+			{/* MAIN COMMAND CONTENT */}
+			<div className="admin-main">
+				<div className="admin-topbar-title">
+					<div>
+						<p className="label" style={{ color: 'var(--color-signal-bright)' }}>
+							A1 Dispatch Console · Microservice {activeMeta.port}
+						</p>
+						<h1 style={{ fontSize: 'var(--text-h1)', marginTop: '0.2rem' }}>
+							{activeMeta.icon} {activeMeta.label}
+						</h1>
+					</div>
+					<div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+						<button type="button" className="button button--secondary button--sm" onClick={onRefresh}>
+							↻ Làm mới dữ liệu
+						</button>
+						{activeTab === 'deliveries' && (
+							<button
+								type="button"
+								className="button button--primary button--sm"
+								onClick={() => setDeliveryModal({ ...EMPTY_DELIVERY })}
+							>
+								+ Tạo vận đơn mới
+							</button>
+						)}
+						{activeTab === 'drivers' && (
+							<button
+								type="button"
+								className="button button--primary button--sm"
+								onClick={() => setDriverModal({ ...EMPTY_DRIVER })}
+							>
+								+ Thêm tài xế mới
+							</button>
+						)}
+						{activeTab === 'customers' && (
+							<button
+								type="button"
+								className="button button--primary button--sm"
+								onClick={() => setCustomerModal({ ...EMPTY_CUSTOMER })}
+							>
+								+ Thêm khách hàng
+							</button>
+						)}
+					</div>
+				</div>
+
+				{/* 4 Tech KPI Cards */}
+				<section className="admin-kpi-grid" aria-label="Chỉ số điều hành">
+					<article className="admin-kpi-card admin-kpi-card--blue">
+						<div className="admin-kpi-card__top">
+							<span className="admin-kpi-card__label">Tổng vận đơn</span>
+							<span className="admin-kpi-card__badge">📦</span>
+						</div>
+						<p className="admin-kpi-card__value">{deliveries.length}</p>
+						<p className="admin-kpi-card__sub">{pendingOrders.length} đơn đang chờ lấy hàng</p>
+					</article>
+					<article className="admin-kpi-card admin-kpi-card--cyan">
+						<div className="admin-kpi-card__top">
+							<span className="admin-kpi-card__label">Tài xế sẵn sàng</span>
+							<span className="admin-kpi-card__badge">🚚</span>
+						</div>
+						<p className="admin-kpi-card__value">{availDrivers.length}</p>
+						<p className="admin-kpi-card__sub">Trên tổng {drivers.length} tài xế toàn đội</p>
+					</article>
+					<article className="admin-kpi-card admin-kpi-card--indigo">
+						<div className="admin-kpi-card__top">
+							<span className="admin-kpi-card__label">Lượt điều phối</span>
+							<span className="admin-kpi-card__badge">⚡</span>
+						</div>
+						<p className="admin-kpi-card__value">{assignments.length}</p>
+						<p className="admin-kpi-card__sub">Đồng bộ RestClient + RabbitMQ</p>
+					</article>
+					<article className="admin-kpi-card admin-kpi-card--emerald">
+						<div className="admin-kpi-card__top">
+							<span className="admin-kpi-card__label">Tổng thu hộ COD</span>
+							<span className="admin-kpi-card__badge">💳</span>
+						</div>
+						<p className="admin-kpi-card__value admin-kpi-card__value--money">{formatVND(totalCod)}</p>
+						<p className="admin-kpi-card__sub">Payment Service :8085</p>
+					</article>
+				</section>
+
+				<div className="admin-content-body">
 					{/* TAB 1: DELIVERIES */}
 					{activeTab === 'deliveries' && (
 						<div>
@@ -788,7 +892,8 @@ export default function AdminDashboard({
 						</div>
 					)}
 				</div>
-			</section>
+			</div>
+		</div>
 
 			{/* MODAL DRIVER */}
 			{driverModal && (
@@ -797,7 +902,8 @@ export default function AdminDashboard({
 						position: 'fixed',
 						inset: 0,
 						zIndex: 80,
-						backgroundColor: 'rgb(7 42 29 / 0.55)',
+						backgroundColor: 'rgb(7 17 31 / 0.65)',
+						backdropFilter: 'blur(4px)',
 						display: 'grid',
 						placeItems: 'center',
 						padding: '1rem'
@@ -904,7 +1010,8 @@ export default function AdminDashboard({
 						position: 'fixed',
 						inset: 0,
 						zIndex: 80,
-						backgroundColor: 'rgb(7 42 29 / 0.55)',
+						backgroundColor: 'rgb(7 17 31 / 0.65)',
+						backdropFilter: 'blur(4px)',
 						display: 'grid',
 						placeItems: 'center',
 						padding: '1rem'
@@ -1067,7 +1174,8 @@ export default function AdminDashboard({
 						position: 'fixed',
 						inset: 0,
 						zIndex: 80,
-						backgroundColor: 'rgb(7 42 29 / 0.55)',
+						backgroundColor: 'rgb(7 17 31 / 0.65)',
+						backdropFilter: 'blur(4px)',
 						display: 'grid',
 						placeItems: 'center',
 						padding: '1rem'

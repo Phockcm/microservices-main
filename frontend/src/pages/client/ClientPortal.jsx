@@ -567,7 +567,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 			</section>
 
 			{/* 04. DANH SÁCH ĐƠN GẦN ĐÂY */}
-			<section className="logi-section logi-section--surface">
+			<section className="logi-section logi-section--surface" id="recent-orders">
 				<div className="shell">
 					<div className="logi-section__head">
 						<div>

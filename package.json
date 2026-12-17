@@ -4,8 +4,11 @@
   "version": "1.0.0",
   "description": "Đồ án Quản lý Vận chuyển & Giao hàng — Java Spring Boot Microservices + React JSX",
   "scripts": {
+    "dev": "powershell -ExecutionPolicy Bypass -File dev-all.ps1",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start": "powershell -ExecutionPolicy Bypass -File start-all.ps1",
+    "stop": "powershell -ExecutionPolicy Bypass -File stop-all.ps1",
     "migrate": "node database/mysql-xampp/migrate.mjs",
-    "dev": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build"
   }
 }

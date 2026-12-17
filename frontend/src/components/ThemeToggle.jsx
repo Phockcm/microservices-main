@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ variant = 'dark' }) {
 	const [theme, setTheme] = useState(() => localStorage.getItem('a1_theme') || 'light');
 
 	useEffect(() => {
@@ -12,10 +12,15 @@ export default function ThemeToggle() {
 		localStorage.setItem('a1_theme', theme);
 	}, [theme]);
 
+	const btnClass =
+		variant === 'client'
+			? 'button button--secondary button--sm'
+			: 'button button--outline-light button--sm';
+
 	return (
 		<button
 			type="button"
-			className="button button--outline-light button--sm"
+			className={btnClass}
 			onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
 			title="Chuyển giao diện Sáng / Tối"
 		>
