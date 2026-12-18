@@ -1,40 +1,16 @@
 import axios from 'axios';
 
-/**
- * Lab 03 — Cấu hình Axios kết nối tới 5 Java Spring Boot Microservices
- * Đọc địa chỉ từ biến môi trường Vite (.env).
- */
-export const driverApi = axios.create({
-	baseURL: import.meta.env.VITE_DRIVER_API_URL || 'http://localhost:8081/api',
-	timeout: 10000
-});
-
-export const deliveryApi = axios.create({
-	baseURL: import.meta.env.VITE_DELIVERY_API_URL || 'http://localhost:8082/api',
-	timeout: 10000
-});
-
-export const assignmentApi = axios.create({
-	baseURL: import.meta.env.VITE_ASSIGNMENT_API_URL || 'http://localhost:8083/api',
-	timeout: 10000
-});
-
-export const customerApi = axios.create({
-	baseURL: import.meta.env.VITE_CUSTOMER_API_URL || 'http://localhost:8084/api',
-	timeout: 10000
-});
-
-export const paymentApi = axios.create({
-	baseURL: import.meta.env.VITE_PAYMENT_API_URL || 'http://localhost:8085/api',
+const gateway = axios.create({
+	baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
 	timeout: 10000
 });
 
 export const SERVICES = {
-	driver: { key: 'driver', name: 'driver-service', label: 'Driver :8081 (MySQL)', client: driverApi, endpoint: '/drivers' },
-	delivery: { key: 'delivery', name: 'delivery-service', label: 'Delivery :8082 (MySQL)', client: deliveryApi, endpoint: '/deliveries' },
-	assignment: { key: 'assignment', name: 'assignment-service', label: 'Assignment :8083', client: assignmentApi, endpoint: '/assignments' },
-	customer: { key: 'customer', name: 'customer-service', label: 'Customer :8084', client: customerApi, endpoint: '/customers' },
-	payment: { key: 'payment', name: 'payment-service', label: 'Payment :8085', client: paymentApi, endpoint: '/payments' }
+	driver: { key: 'driver', name: 'driver-service', label: 'Driver :8081 (MySQL)', client: gateway, endpoint: '/drivers' },
+	delivery: { key: 'delivery', name: 'delivery-service', label: 'Delivery :8082 (MySQL)', client: gateway, endpoint: '/deliveries' },
+	assignment: { key: 'assignment', name: 'assignment-service', label: 'Assignment :8083', client: gateway, endpoint: '/assignments' },
+	customer: { key: 'customer', name: 'customer-service', label: 'Customer :8084', client: gateway, endpoint: '/customers' },
+	payment: { key: 'payment', name: 'payment-service', label: 'Payment :8085', client: gateway, endpoint: '/payments' }
 };
 
 const DEMO_SEED = {

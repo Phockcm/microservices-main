@@ -25,6 +25,7 @@
         <module>driver-service</module>
         <module>payment-service</module>
         <module>discovery-server</module>
+        <module>api-gateway</module>
     </modules>
     <dependencyManagement>
         <dependencies>
