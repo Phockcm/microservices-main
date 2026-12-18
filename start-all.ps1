@@ -35,14 +35,8 @@ if (-not (Test-Port 5672)) {
     Write-Host "RabbitMQ đang chạy (port 5672)." -ForegroundColor Green
 }
 
-Write-Host "=== 3. Khởi động 5 Backend Microservices ===" -ForegroundColor Cyan
-$services = @(
-    @{ Name = 'driver-service'; Port = 8081 },
-    @{ Name = 'delivery-service'; Port = 8082 },
-    @{ Name = 'assignment-service'; Port = 8083 },
-    @{ Name = 'customer-service'; Port = 8084 },
-    @{ Name = 'payment-service'; Port = 8085 }
-)
+Write-Host "=== 3. Khởi động 8 Spring Boot services ===" -ForegroundColor Cyan
+. (Join-Path $rootDir "backend\services.ps1")
 
 foreach ($svc in $services) {
     if (Test-Port $svc.Port) {
@@ -53,6 +47,7 @@ foreach ($svc in $services) {
         Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit", "-Command", $cmd -WindowStyle Minimized
         Write-Host "Đã mở $($svc.Name) (:$($svc.Port))" -ForegroundColor Yellow
     }
+    if ($svc.Name -eq 'config-server') { Wait-LabInfrastructure }
 }
 
 Write-Host "=== 4. Khởi động Frontend (React Vite :5173) ===" -ForegroundColor Cyan

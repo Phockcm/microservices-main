@@ -4,7 +4,7 @@
 - **Họ tên:** Châu Minh Khoa
 - **MSSV:** `2124110096`
 - **Đề tài:** Hệ thống Quản lý Vận chuyển & Giao hàng (**A1 Express Logistics**)
-- **Giai đoạn:** Hoàn thiện Đồ án Giai đoạn 1 (Lab 01 → Lab 05)
+- **Giai đoạn** Lab 06 · [Kiến trúc, cách kiểm thử và trả lời câu hỏi](docs/Lab06.md)
 
 ---
 
@@ -50,5 +50,7 @@ Sử dụng chung 1 Database Server (**MySQL XAMPP**), mỗi Microservice quản
 
 1. **Nạp Database (MySQL XAMPP):** Bật MySQL trong XAMPP Control Panel và chạy `npm run migrate` tại thư mục gốc.
 2. **Bật RabbitMQ Server:** Đảm bảo RabbitMQ đang chạy tại `localhost:5672` (UI quản trị `http://localhost:15672`).
-3. **Chạy Backend:** Vào từng thư mục trong `backend/` chạy `mvn spring-boot:run`.
-4. **Chạy Frontend:** `npm run dev` (truy cập `http://localhost:5173`).
+3. **Cài frontend** bằng `npm --prefix frontend ci` nếu chưa có thư viện.
+4. **Chạy toàn hệ thống** bằng `npm run dev` từ thư mục gốc trên máy Windows đã cấu hình đường dẫn trong `dev-all.ps1`. Mở http://localhost:5173 sau khi các dịch vụ đã đăng ký với [Eureka](http://localhost:8761).
+
+Khi chạy thủ công, vào từng thư mục con tương ứng trong `backend/` và chạy `mvn spring-boot:run` ở các terminal riêng. Bật `discovery-server` (8761) và `config-server` (8888) trước, tiếp theo là 5 dịch vụ nghiệp vụ, sau cùng là `api-gateway` (8080). Chạy `npm run dev:frontend` từ thư mục gốc. Frontend dùng chung `VITE_API_URL=http://localhost:8080/api`.

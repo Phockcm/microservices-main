@@ -1,5 +1,5 @@
 ﻿# Script dừng toàn bộ Microservices, Frontend, RabbitMQ và MySQL
-$ports = @(5173, 8081, 8082, 8083, 8084, 8085, 5672, 15672)
+$ports = @(5173, 8761, 8888, 8080, 8081, 8082, 8083, 8084, 8085, 5672, 15672)
 
 foreach ($p in $ports) {
     $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue

@@ -70,15 +70,9 @@ try {
         Write-Host "[2/4] RabbitMQ (:5672) đã sẵn sàng." -ForegroundColor Green
     }
 
-    # 3. 5 Backend Microservices
-    Write-Host "[3/4] Đang khởi động 5 Microservices (8081-8085) ở chế độ nền..." -ForegroundColor Yellow
-    $services = @(
-        @{ Name = 'driver-service'; Port = 8081 },
-        @{ Name = 'delivery-service'; Port = 8082 },
-        @{ Name = 'assignment-service'; Port = 8083 },
-        @{ Name = 'customer-service'; Port = 8084 },
-        @{ Name = 'payment-service'; Port = 8085 }
-    )
+    # 3. 8 Spring Boot services
+    Write-Host "[3/4] Đang khởi động 8 Spring Boot services (8761, 8888, 8081-8085, 8080) ở chế độ nền..." -ForegroundColor Yellow
+    . (Join-Path $rootDir "backend\services.ps1")
 
     foreach ($svc in $services) {
         if (-not (Test-Port $svc.Port)) {
@@ -101,6 +95,7 @@ try {
         } else {
             Write-Host "      -> $($svc.Name) (:$($svc.Port)) đã chạy sẵn." -ForegroundColor Green
         }
+        if ($svc.Name -eq 'config-server') { Wait-LabInfrastructure }
     }
 
     # 4. Frontend (chạy foreground để Ctrl+C dừng toàn bộ)
@@ -113,9 +108,6 @@ try {
 finally {
     Write-Host ""
     Write-Host "=== Đang dừng các Microservices & Frontend... ===" -ForegroundColor Yellow
-    Stop-ByPorts @(5173, 8081, 8082, 8083, 8084, 8085)
-    if ($startedPorts.Contains(5672)) {
-        Stop-ByPorts @(5672, 15672)
-    }
+    Stop-ByPorts $startedPorts
     Write-Host "Đã dừng sạch toàn bộ tiến trình." -ForegroundColor Green
 }
