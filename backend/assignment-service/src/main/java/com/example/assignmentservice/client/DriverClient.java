@@ -21,6 +21,10 @@ public class DriverClient {
         this.restClient = builder.baseUrl(url).build();
     }
 
+    public String getInstance() {
+        return restClient.get().uri("/api/drivers/instance").retrieve().body(String.class);
+    }
+
     public DriverSummaryResponse getById(Long id) {
         return restClient.get()
                 .uri("/api/drivers/{id}", id)
