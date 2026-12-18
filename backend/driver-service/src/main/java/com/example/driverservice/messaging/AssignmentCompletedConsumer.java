@@ -2,7 +2,6 @@ package com.example.driverservice.messaging;
 
 import com.example.driverservice.config.RabbitMQConfig;
 import com.example.driverservice.dto.AssignmentCompletedEvent;
-import com.example.driverservice.entity.Driver;
 import com.example.driverservice.repository.DriverRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,17 +27,8 @@ public class AssignmentCompletedConsumer {
         if (event == null || event.driverId() == null || event.driverId() <= 0) {
             return;
         }
-        Driver driver = driverRepository.findById(event.driverId()).orElse(null);
-        if (driver == null) {
-            log.warn("[DriverCompletedConsumer] Không tìm thấy tài xế ID {}", event.driverId());
-            return;
+        if (driverRepository.release(event.driverId(), event.deliveryId()) == 1) {
+            log.info("Đã giải phóng tài xế {}", event.driverId());
         }
-        if ("AVAILABLE".equalsIgnoreCase(driver.getStatus())) {
-            log.info("[DriverCompletedConsumer] Tài xế {} đã ở trạng thái AVAILABLE, bỏ qua.", driver.getFullName());
-            return;
-        }
-        driver.setStatus("AVAILABLE");
-        driverRepository.save(driver);
-        log.info("[DriverCompletedConsumer] Đã giải phóng tài xế {} -> AVAILABLE", driver.getFullName());
     }
 }

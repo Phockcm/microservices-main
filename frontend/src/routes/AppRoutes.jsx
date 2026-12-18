@@ -45,16 +45,12 @@ function AdminGuard({ currentUser, onLogout, children }) {
 
 export default function AppRoutes({
 	data,
-	dataSource,
 	health,
-	apiMode,
-	setApiMode,
 	currentUser,
 	onLogin,
 	onRegister,
 	onLogout,
 	onRefresh,
-	onResetDemo,
 	onCheckHealth,
 	notify
 }) {
@@ -65,11 +61,9 @@ export default function AppRoutes({
 				<Route
 					path="/"
 					element={
-						<ClientPortal
+						<ClientPortal key={currentUser?.id || "guest"}
 							deliveries={data.deliveries}
 							customers={data.customers}
-							dataSource={dataSource}
-							apiMode={apiMode}
 							currentUser={currentUser}
 							onRefresh={onRefresh}
 							notify={notify}
@@ -95,8 +89,6 @@ export default function AppRoutes({
 				element={
 					<AdminGuard currentUser={currentUser} onLogout={onLogout}>
 						<AdminLayout
-							apiMode={apiMode}
-							setApiMode={setApiMode}
 							onCheckHealth={onCheckHealth}
 							currentUser={currentUser}
 							onLogout={onLogout}
@@ -110,9 +102,7 @@ export default function AppRoutes({
 						<AdminDashboard
 							data={data}
 							health={health}
-							apiMode={apiMode}
 							onRefresh={onRefresh}
-							onResetDemo={onResetDemo}
 							notify={notify}
 						/>
 					}

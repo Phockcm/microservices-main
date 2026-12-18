@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 
-export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, currentUser, onLogout }) {
+export default function AdminLayout({ onCheckHealth, currentUser, onLogout }) {
 	const navigate = useNavigate();
 
 	return (
@@ -25,21 +25,7 @@ export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, curren
 							>
 								{currentUser?.role}: {currentUser?.fullName}
 							</span>
-							<select
-								aria-label="Chế độ kết nối API"
-								className="input-inline mono"
-								style={{
-									background: 'rgba(15, 23, 42, 0.7)',
-									color: '#e2e8f0',
-									borderColor: 'rgba(56, 189, 248, 0.28)'
-								}}
-								value={apiMode}
-								onChange={(e) => setApiMode(e.target.value)}
-							>
-								<option value="auto">API: Auto (Live → Demo)</option>
-								<option value="live">API: Live Java</option>
-								<option value="demo">API: Demo Local</option>
-							</select>
+
 							<button
 								type="button"
 								className="button button--outline-light button--sm"

@@ -1,8 +1,8 @@
 import { apiRequest } from './api';
 
 export const paymentService = {
-	getAll: (mode = 'auto') => apiRequest('payment', 'payments', { mode }),
-	create: (body, mode = 'auto') => apiRequest('payment', 'payments', { method: 'POST', body, mode }),
-	update: (id, body, mode = 'auto') => apiRequest('payment', 'payments', { method: 'PUT', path: `/${id}`, body, mode }),
-	remove: (id, mode = 'auto') => apiRequest('payment', 'payments', { method: 'DELETE', path: `/${id}`, mode })
+	getAll: () => apiRequest('payment'),
+	create: (body) => apiRequest('payment', { method: 'POST', body }),
+	update: (id, body) => apiRequest('payment', { method: 'PUT', path: `/${id}`, body }),
+	remove: (id) => apiRequest('payment', { method: 'DELETE', path: `/${id}` })
 };

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import HeroParticles from '../../components/HeroParticles';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import StatusBadge from '../../components/StatusBadge';
-import { calcShippingFee, formatVND } from '../../services/api';
+import { calcShippingFee, formatVND, gateway } from '../../services/api';
 import { deliveryService } from '../../services/deliveryService';
 
 const STEP_MAP = {
@@ -27,7 +27,9 @@ const INITIAL_FORM = {
 	codAmount: 0
 };
 
-export default function ClientPortal({ deliveries, customers = [], dataSource, apiMode, currentUser, onRefresh, notify }) {
+export default function ClientPortal({ deliveries, customers = [], currentUser, onRefresh, notify }) {
+	const [saving, setSaving] = useState(false);
+	const trackingRequest = useRef(0);
 	const [trackInput, setTrackInput] = useState('');
 	const [trackedOrder, setTrackedOrder] = useState(undefined);
 	const [form, setForm] = useState(INITIAL_FORM);
@@ -57,14 +59,22 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 	const transitCount = deliveries.filter((d) => d.status === 'IN_TRANSIT').length;
 	const deliveredCount = deliveries.filter((d) => d.status === 'DELIVERED').length;
 
-	function handleTrack(code) {
-		const q = String(code || '').trim().toLowerCase();
+	async function handleTrack(code) {
+		const q = String(code || '').trim().toUpperCase();
 		if (!q) return;
-		setTrackInput(code);
-		const found = deliveries.find(
-			(d) => String(d.trackingCode || '').toLowerCase() === q || String(d.id) === q
-		);
-		setTrackedOrder(found || null);
+		const id = ++trackingRequest.current;
+		setTrackInput(q);
+		setTrackedOrder(undefined);
+		try {
+			const { data } = await gateway.get('/deliveries/track/' + encodeURIComponent(q));
+			if (id !== trackingRequest.current) return;
+			setTrackedOrder(data);
+			document.getElementById('tracking')?.scrollIntoView();
+		} catch (err) {
+			if (id !== trackingRequest.current) return;
+			if (err.response?.status === 404) setTrackedOrder(null);
+			else notify('Chưa thể tra cứu. Vui lòng thử lại.', true);
+		}
 	}
 
 	function handleSelectCustomer(cid) {
@@ -84,7 +94,11 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 
 	async function handleCreateDelivery(e) {
 		e.preventDefault();
+		if (!currentUser) return notify('Đăng nhập để gửi hàng.', true);
+		if (saving) return;
+		setSaving(true);
 		const payload = {
+			distanceKm: Number(form.distanceKm),
 			customerId: form.customerId ? Number(form.customerId) : null,
 			senderName: form.senderName,
 			senderPhone: form.senderPhone,
@@ -101,15 +115,31 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 		};
 
 		try {
-			const { data, source } = await deliveryService.create(payload, apiMode);
-			notify(`Đã tạo vận đơn ${data.trackingCode || '#' + data.id} (${source.toUpperCase()})`);
-			setForm(INITIAL_FORM);
+			const { data } = await deliveryService.create(payload);
+			notify(`Đã tạo vận đơn ${data.trackingCode || '#' + data.id}`);
+			setForm({ ...INITIAL_FORM, senderName: form.senderName, senderPhone: form.senderPhone, pickupAddress: form.pickupAddress });
+			trackingRequest.current++;
+			setTrackInput(data.trackingCode);
+			document.getElementById('tracking')?.scrollIntoView();
 			setTrackedOrder(data);
 			await onRefresh();
 		} catch (err) {
 			notify(err.message, true);
-		}
+		} finally { setSaving(false); }
 	}
+
+	useEffect(() => {
+		const code = trackedOrder?.trackingCode;
+		if (!code || ['CANCELLED', 'DELIVERED'].includes(trackedOrder.status)) return;
+		const timer = setInterval(async () => {
+			if (document.hidden) return;
+			try {
+				const res = await gateway.get('/deliveries/track/' + encodeURIComponent(code));
+				setTrackedOrder(prev => prev?.trackingCode === code ? res.data : prev);
+			} catch { /* Keep the last confirmed status during short outages. */ }
+		}, 15000);
+		return () => clearInterval(timer);
+	}, [trackedOrder?.trackingCode, trackedOrder?.status]);
 
 	const activeStep = trackedOrder ? STEP_MAP[trackedOrder.status] ?? 1 : 0;
 
@@ -117,26 +147,26 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 		<>
 			{/* 01. HERO & TRA CỨU */}
 			<section className="logi-hero" id="tracking" style={{ paddingTop: '3.5rem' }}>
-				<HeroParticles />
+
 				<div className="shell">
 					<div className="logi-hero__grid">
 						<div>
 							<p className="logi-hero__eyebrow">
 								<span className="logi-hero__dot" aria-hidden="true" />
-								5 MICROSERVICES · RESTCLIENT &amp; RABBITMQ 24/7
+								A1 EXPRESS · GIAO HÀNG
 							</p>
 							<h1 className="logi-hero__title">
-								Theo Dõi Đơn Hàng
+								Gửi hàng dễ dàng.
 								<br />
-								<span className="logi-hero__highlight">Chưa Bao Giờ Dễ Đến Thế</span>
+								<span className="logi-hero__highlight">Nắm rõ hành trình.</span>
 							</h1>
 							<p className="logi-hero__lead">
-								Tạo vận đơn trực tuyến, ước tính cước phí minh bạch và kiểm tra hành trình kiện hàng theo thời gian thực qua REST API Java.
+								Ước tính cước, lên đơn và kiểm tra từng chặng giao hàng chỉ với một mã vận đơn.
 							</p>
 						</div>
 
 						<div className="track-box">
-							<p className="track-box__title">01 / Tra cứu hành trình vận đơn (Delivery Service :8082)</p>
+							<p className="track-box__title">Tra cứu vận đơn</p>
 							<form
 								className="track-box__form"
 								onSubmit={(e) => {
@@ -147,7 +177,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 								<input
 									type="text"
 									className="track-box__input"
-									placeholder="Nhập mã vận đơn (VD: A1-2026-001)"
+									aria-label="Mã vận đơn" placeholder="Nhập mã vận đơn của bạn"
 									value={trackInput}
 									onChange={(e) => setTrackInput(e.target.value)}
 									required
@@ -156,19 +186,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 									Tra cứu
 								</button>
 							</form>
-							<div className="track-box__hints">
-								<span>Mã mẫu:</span>
-								{['A1-2026-001', 'A1-2026-002', 'A1-2026-003'].map((code) => (
-									<button
-										key={code}
-										type="button"
-										className="track-chip"
-										onClick={() => handleTrack(code)}
-									>
-										{code}
-									</button>
-								))}
-							</div>
+							<div className="track-box__hints"><a href="#create-order">Ước tính cước và tạo đơn →</a></div>
 						</div>
 					</div>
 
@@ -181,7 +199,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 										Không tìm thấy vận đơn
 									</p>
 									<p style={{ marginTop: '0.5rem' }}>
-										Vui lòng kiểm tra lại mã vận đơn (VD: <code className="mono">A1-2026-001</code>) hoặc ID đơn hàng.
+										Kiểm tra lại mã trên phiếu gửi hàng.
 									</p>
 								</>
 							) : (
@@ -199,29 +217,12 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 										</div>
 									</div>
 
-									<div className="logi-grid-2" style={{ marginTop: '1.25rem', fontSize: '0.875rem' }}>
-										<div>
-											<p className="label">Người gửi</p>
-											<p>
-												<strong>{trackedOrder.senderName}</strong> · <span className="mono">{trackedOrder.senderPhone}</span>
-											</p>
-											<p style={{ color: 'var(--color-ink-3)' }}>{trackedOrder.pickupAddress}</p>
-										</div>
-										<div>
-											<p className="label">Người nhận</p>
-											<p>
-												<strong>{trackedOrder.receiverName}</strong> · <span className="mono">{trackedOrder.receiverPhone}</span>
-											</p>
-											<p style={{ color: 'var(--color-ink-3)' }}>{trackedOrder.deliveryAddress}</p>
-										</div>
-									</div>
-
 									<div className="tracking-steps">
 										{[
 											{ code: 'STEP 01', name: 'Tiếp nhận đơn', time: trackedOrder.createdAt || 'Đã tạo' },
 											{ code: 'STEP 02', name: 'Phân công tài xế', time: activeStep >= 2 ? 'Đã điều phối' : 'Chờ xử lý' },
 											{ code: 'STEP 03', name: 'Đang giao hàng', time: activeStep >= 3 ? 'Shipper đang giao' : 'Chưa xuất tuyến' },
-											{ code: 'STEP 04', name: 'Giao thành công', time: activeStep >= 4 ? 'Đã ký nhận POD' : 'Dự kiến hôm nay' }
+											{ code: 'STEP 04', name: 'Giao thành công', time: activeStep >= 4 ? 'Đã ký nhận POD' : 'Chưa giao' }
 										].map((st, idx) => {
 											const n = idx + 1;
 											const cls =
@@ -247,11 +248,11 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 			</section>
 
 			{/* 02. KPI STRIP */}
-			<section className="kpi-strip" aria-label="Thống kê nhanh">
+			{currentUser && <section className="kpi-strip" aria-label="Thống kê nhanh">
 				<div className="kpi-cell">
 					<p className="kpi-cell__label">Tổng vận đơn</p>
 					<p className="kpi-cell__value">{deliveries.length}</p>
-					<p className="kpi-cell__sub">Đang lưu trên Delivery Service</p>
+					<p className="kpi-cell__sub">Lịch sử gửi hàng</p>
 				</div>
 				<div className="kpi-cell">
 					<p className="kpi-cell__label">Đang vận chuyển</p>
@@ -264,57 +265,11 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 					<p className="kpi-cell__sub">Đã xác nhận ký nhận POD</p>
 				</div>
 				<div className="kpi-cell">
-					<p className="kpi-cell__label">Nguồn dữ liệu</p>
-					<p
-						className="kpi-cell__value"
-						style={{
-							fontSize: '1.125rem',
-							paddingTop: '0.35rem',
-							color: dataSource === 'live' ? 'var(--color-signal)' : 'var(--color-caution)'
-						}}
-					>
-						{dataSource === 'live' ? 'LIVE JAVA API' : 'DEMO LOCAL'}
-					</p>
-					<p className="kpi-cell__sub">Port 8082 (MySQL · delivery_db)</p>
+					<p className="kpi-cell__label">Chờ điều phối</p>
+					<p className="kpi-cell__value">{deliveries.filter(d => d.status === 'PENDING').length}</p>
+					<p className="kpi-cell__sub">Đã tiếp nhận yêu cầu</p>
 				</div>
-			</section>
-
-			{/* FEATURE CARDS (Inspired by express.io.vn) */}
-			<section className="exp-features-band" aria-label="Tính năng nổi bật">
-				<div className="shell">
-					<div className="exp-features">
-						<article className="exp-feature-card">
-							<div className="exp-feature-card__icon exp-feature-card__icon--amber" aria-hidden="true">
-								⚡
-							</div>
-							<h3 className="exp-feature-card__title">Thông Báo &amp; Trạng Thái Tức Thời</h3>
-							<p className="exp-feature-card__desc">
-								Theo dõi 4 chặng giao hàng theo thời gian thực, đồng bộ trạng thái tự động qua RabbitMQ giữa các service.
-							</p>
-						</article>
-
-						<article className="exp-feature-card">
-							<div className="exp-feature-card__icon exp-feature-card__icon--sky" aria-hidden="true">
-								🌐
-							</div>
-							<h3 className="exp-feature-card__title">5 Microservices Độc Lập</h3>
-							<p className="exp-feature-card__desc">
-								Kiến trúc tách biệt Driver, Delivery, Assignment, Customer và Payment với 5 MySQL Database riêng biệt.
-							</p>
-						</article>
-
-						<article className="exp-feature-card">
-							<div className="exp-feature-card__icon exp-feature-card__icon--blue" aria-hidden="true">
-								🖥
-							</div>
-							<h3 className="exp-feature-card__title">Web Dashboard Điều Phối</h3>
-							<p className="exp-feature-card__desc">
-								Quản lý vận đơn, ghép tài xế thông minh, theo dõi sức khỏe service và đối soát tiền thu hộ COD tập trung.
-							</p>
-						</article>
-					</div>
-				</div>
-			</section>
+			</section>}
 
 			{/* 03. TẠO ĐƠN VẬN CHUYỂN */}
 			<section className="logi-section" id="create-order">
@@ -326,7 +281,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 								Tạo đơn vận chuyển &amp; Ước tính cước
 							</h2>
 						</div>
-						<span className="badge badge--outline badge--md">POST /api/deliveries</span>
+						<span className="badge badge--outline badge--md">Cước tạm tính</span>
 					</div>
 
 					<div className="logi-grid-2">
@@ -337,9 +292,9 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 							</div>
 
 							<div className="logi-grid-form">
-								<div className="field logi-span-full">
+								{customers.length > 0 && <div className="field logi-span-full">
 									<label className="field__label" htmlFor="f-customer-id">
-										Chọn Khách hàng / Shop (Customer Service :8084 — tự động điền thông tin người gửi)
+										Chọn người gửi từ danh bạ
 									</label>
 									<select
 										className="field__control field__control--select"
@@ -355,7 +310,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 											</option>
 										))}
 									</select>
-								</div>
+								</div>}
 
 								<div className="field">
 									<div className="field__control-wrap">
@@ -491,7 +446,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 									<input
 										className="field__control"
 										style={{ height: '3rem' }}
-										id="f-distance"
+										id="f-distance" max="10000"
 										type="number"
 										min="1"
 										value={form.distanceKm}
@@ -530,9 +485,9 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 							</div>
 
 							<div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-								<button type="submit" className="button button--primary button--md">
-									Xác nhận tạo vận đơn
-								</button>
+								{currentUser ? <button type="submit" disabled={saving} className="button button--primary button--md">
+									{saving ? 'Đang tạo đơn…' : 'Xác nhận tạo vận đơn'}
+								</button> : <Link to="/login" className="button button--primary button--md">Đăng nhập để gửi hàng</Link>}
 								<button
 									type="button"
 									className="button button--secondary button--md"
@@ -592,7 +547,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 							<h2 style={{ fontSize: 'var(--text-h1)', marginTop: '0.25rem' }}>Danh sách vận đơn gần đây</h2>
 						</div>
 						<button type="button" className="button button--secondary button--sm" onClick={onRefresh}>
-							Tải lại từ API
+							Làm mới
 						</button>
 					</div>
 
@@ -614,7 +569,7 @@ export default function ClientPortal({ deliveries, customers = [], dataSource, a
 							<tbody>
 								{deliveries.length === 0 ? (
 									<tr>
-										<td colSpan="9">Chưa có vận đơn nào.</td>
+										<td colSpan="9">{currentUser ? "Chưa có vận đơn nào." : "Đăng nhập để xem đơn của bạn."}</td>
 									</tr>
 								) : (
 									deliveries.map((d) => (

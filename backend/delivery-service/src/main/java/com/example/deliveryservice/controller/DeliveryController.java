@@ -28,9 +28,10 @@ public class DeliveryController {
     @GetMapping
     public List<DeliveryResponse> getAll(
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @RequestHeader(value = "X-Account-Id", required = false) Long accountId
     ) {
-        return deliveryService.getAll(status, keyword);
+        return deliveryService.getAll(status, keyword, accountId);
     }
 
     @GetMapping("/{id}")
@@ -39,8 +40,10 @@ public class DeliveryController {
     }
 
     @GetMapping("/track/{trackingCode}")
-    public DeliveryResponse trackByCode(@PathVariable String trackingCode) {
-        return deliveryService.getByTrackingCode(trackingCode);
+    public java.util.Map<String, String> trackByCode(@PathVariable String trackingCode) {
+        var order = deliveryService.getByTrackingCode(trackingCode);
+        return java.util.Map.of("trackingCode", order.trackingCode(), "status", order.status(),
+                "serviceType", order.serviceType(), "createdAt", order.createdAt());
     }
 
     @GetMapping("/{id}/tracking")
@@ -55,8 +58,9 @@ public class DeliveryController {
     }
 
     @PostMapping
-    public ResponseEntity<DeliveryResponse> create(@Valid @RequestBody DeliveryRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(deliveryService.create(request));
+    public ResponseEntity<DeliveryResponse> create(@Valid @RequestBody DeliveryRequest request,
+            @RequestHeader(value = "X-Account-Id", required = false) Long accountId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(deliveryService.create(request, accountId));
     }
 
     @PutMapping("/{id}")

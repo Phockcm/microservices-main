@@ -1082,3 +1082,38 @@ html {
 
 
 
+
+/* Customer tracking and narrow screens */
+.portal-client .logi-hero { background: linear-gradient(120deg,#102843,#143a59); }
+.portal-client .logi-hero__title { font-size: clamp(1.85rem, 3.7vw, 3.65rem); line-height: 1.14; letter-spacing: -.04em; }
+.portal-client .logi-hero__highlight { color: #86dbdd; -webkit-text-fill-color: currentColor; }
+.portal-client .track-box { background: #0c243d; border: 1px solid #365269; border-radius: 18px; box-shadow: 0 14px 36px #091c3426; }
+.portal-client .track-box__hints a { color: #a1e3e2; font-size: .875rem; }
+.portal-client .track-box__title { color: #fff; font-size: 1rem; letter-spacing: .03em; }
+.portal-client .track-box__input { min-width: 0; }
+.portal-client .track-box .button { background: #95e0dc; color: #10293f; border-color: transparent; }
+.portal-client section[id] { scroll-margin-top: 6.5rem; }
+@media (max-width: 1100px) {
+  .site-header .site-header__bar { height: auto; flex-wrap: wrap; padding-block: .6rem; gap: .6rem; }
+  .site-header .header-tools { max-width: 100%; flex-wrap: wrap; gap: .35rem; }
+  .site-header .portal-tag, .site-header .header-tools .badge { display: none; }
+  .site-header .primary-nav--client { order: 3; width: 100%; justify-content: center; }
+}
+@media (max-width: 670px) {
+  .site-header .site-header__inner { height: auto; }
+  .site-header .header-tools .button { padding-inline: .65rem; }
+  .site-header--client .logo__name { display: none; }
+  .site-header--admin .portal-brand { display: none; }
+  .site-header--admin .header-tools { justify-content: center; }
+  .portal-client .logi-hero { padding-block: 2rem !important; }
+  .portal-client .logi-hero__grid { gap: 1.5rem; }
+  .portal-client .logi-hero__lead { margin-top: 1rem; }
+  .portal-client .track-box { padding: 1.2rem; }
+  .portal-client .track-box .button { width: 100%; }
+  .portal-client .tracking-card .mono { overflow-wrap: anywhere; }
+  .portal-client .logi-section__head { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .logi-hero__dot { animation: none; }
+}

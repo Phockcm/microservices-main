@@ -4,13 +4,12 @@ import com.example.assignmentservice.client.DriverClient;
 import com.example.assignmentservice.config.RabbitMQConfig;
 import com.example.assignmentservice.dto.DeliveryCreatedEvent;
 import com.example.assignmentservice.dto.DriverSummaryResponse;
-import com.example.assignmentservice.entity.Assignment;
+import com.example.assignmentservice.dto.AssignmentRequest;
+import com.example.assignmentservice.service.AssignmentService;
 import com.example.assignmentservice.repository.AssignmentRepository;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -22,11 +21,12 @@ import java.util.List;
 @Component
 public class DeliveryAssignmentConsumer {
 
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private final AssignmentService service;
     private final AssignmentRepository assignmentRepository;
     private final DriverClient driverClient;
 
-    public DeliveryAssignmentConsumer(AssignmentRepository assignmentRepository, DriverClient driverClient) {
+    public DeliveryAssignmentConsumer(AssignmentRepository assignmentRepository, DriverClient driverClient, AssignmentService service) {
+        this.service = service;
         this.assignmentRepository = assignmentRepository;
         this.driverClient = driverClient;
     }
@@ -35,7 +35,6 @@ public class DeliveryAssignmentConsumer {
     public void handleDeliveryCreated(DeliveryCreatedEvent event) {
         System.out.println("====================================================");
         System.out.println("[AssignmentConsumer] Nhận sự kiện từ RabbitMQ trên Thread: " + Thread.currentThread().getName());
-        System.out.println("[AssignmentConsumer] Payload: " + event);
 
         // 1. Kiểm tra tính hợp lệ của Message (Lab 04 - Test Case 5)
         if (event == null || event.deliveryId() == null || event.deliveryId() <= 0
@@ -54,29 +53,16 @@ public class DeliveryAssignmentConsumer {
         // 3. Kết hợp RestClient (Lab 03) gọi Driver Service tìm tài xế đang AVAILABLE
         List<DriverSummaryResponse> availableDrivers = driverClient.getAvailableDrivers();
 
-        Assignment assignment = new Assignment();
-        assignment.setDeliveryId(event.deliveryId());
-        assignment.setTrackingCode(event.trackingCode());
-        assignment.setAssignedAt(LocalDateTime.now().format(FORMATTER));
-
-        if (!availableDrivers.isEmpty()) {
-            DriverSummaryResponse selected = availableDrivers.get(0);
-            assignment.setDriverId(selected.id());
-            assignment.setDriverName(selected.fullName());
-            assignment.setStatus("ASSIGNED");
-            assignment.setNote("Tự động phân công qua RabbitMQ — Giao đến: " + event.deliveryAddress());
-            System.out.println("[AssignmentConsumer] Đã tự động ghép tài xế: " + selected.fullName()
-                    + " cho đơn " + event.trackingCode());
-        } else {
-            assignment.setDriverId(0L);
-            assignment.setDriverName("Chờ điều phối");
-            assignment.setStatus("WAITING_DRIVER");
-            assignment.setNote("Tiếp nhận qua RabbitMQ — Hiện chưa có tài xế AVAILABLE");
-            System.out.println("[AssignmentConsumer] Tạo phiếu chờ điều phối cho đơn " + event.trackingCode());
+        for (DriverSummaryResponse driver : availableDrivers) {
+            try {
+                service.create(new AssignmentRequest(event.deliveryId(), event.trackingCode(), driver.id(),
+                        driver.fullName(), "PICKED_UP", "Điều phối tự động"));
+                return;
+            } catch (IllegalStateException ex) {
+                if (!assignmentRepository.findByDeliveryId(event.deliveryId()).isEmpty()) return;
+            }
         }
+        // Without a free driver, keep the order PENDING for manual dispatch.
 
-        assignmentRepository.save(assignment);
-        System.out.println("[AssignmentConsumer] Đã lưu phân công vào assignment_db thành công!");
-        System.out.println("====================================================");
     }
 }

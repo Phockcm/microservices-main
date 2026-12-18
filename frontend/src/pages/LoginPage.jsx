@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { isAdminOrStaff, MOCK_USERS } from '../services/authService';
+import { isAdminOrStaff } from '../services/authService';
 
 export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }) {
 	const [searchParams] = useSearchParams();
@@ -41,18 +41,18 @@ export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }
 		}
 	}
 
-	function handleLoginSubmit(e) {
+	async function handleLoginSubmit(e) {
 		e.preventDefault();
 		setErrorMsg('');
 		try {
-			const user = onLogin(identifier, password);
+			const user = await onLogin(identifier, password);
 			navigateAfterAuth(user);
 		} catch (err) {
 			setErrorMsg(err.message);
 		}
 	}
 
-	function handleRegisterSubmit(e) {
+	async function handleRegisterSubmit(e) {
 		e.preventDefault();
 		setErrorMsg('');
 		if (regForm.password !== regForm.confirmPassword) {
@@ -60,19 +60,13 @@ export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }
 			return;
 		}
 		try {
-			const user = onRegister(regForm);
+			const user = await onRegister(regForm);
 			navigateAfterAuth(user);
 		} catch (err) {
 			setErrorMsg(err.message);
 		}
 	}
 
-	function handleQuickFill(u) {
-		setTab('login');
-		setIdentifier(u.username);
-		setPassword(u.password);
-		setErrorMsg('');
-	}
 
 	return (
 		<section className="logi-section">
@@ -92,7 +86,7 @@ export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }
 							<p style={{ fontSize: '0.9rem', color: 'var(--paper-75)', marginTop: '0.75rem', lineHeight: 1.6 }}>
 								{tab === 'login'
 									? 'Theo dõi hành trình đơn hàng theo thời gian thực, tạo vận đơn nhanh và quản lý tiền thu hộ COD minh bạch.'
-									: 'Đăng ký miễn phí để lưu sẵn địa chỉ lấy hàng của shop, ước tính cước tức thì và quản lý lịch sử đơn hàng.'}
+									: 'Đăng ký miễn phí để ước tính cước tức thì và quản lý lịch sử đơn hàng.'}
 							</p>
 						</div>
 
@@ -219,23 +213,7 @@ export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }
 									</Link>
 								</div>
 
-								<div className="auth-quick">
-									<p className="auth-quick__title">Điền nhanh tài khoản mẫu (Demo / Kiểm thử):</p>
-									<div className="auth-quick__list">
-										{MOCK_USERS.map((u) => (
-											<button
-												key={u.username}
-												type="button"
-												className="auth-quick__chip"
-												onClick={() => handleQuickFill(u)}
-												title={`User: ${u.username} / Pass: ${u.password}`}
-											>
-												<span className="mono" style={{ fontWeight: 700 }}>{u.role}</span>
-												<span>{u.username}</span>
-											</button>
-										))}
-									</div>
-								</div>
+
 							</form>
 						) : (
 							<form onSubmit={handleRegisterSubmit}>
@@ -307,7 +285,7 @@ export default function LoginPage({ currentUser, onLogin, onRegister, onLogout }
 								<div className="logi-grid-2" style={{ gap: '0.85rem', marginBottom: '1.25rem' }}>
 									<div className="field">
 										<label className="field__label" htmlFor="reg-pass">
-											Mật khẩu (tối thiểu 6 ký tự) *
+											Mật khẩu (tối thiểu 8 ký tự) *
 										</label>
 										<input
 											id="reg-pass"

@@ -7,12 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "deliveries")
+@Table(name = "deliveries", indexes = @Index(name = "idx_delivery_account", columnList = "account_id"))
 public class Delivery {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "account_id")
+    private Long accountId;
+
+    public void setAccountId(Long accountId) { this.accountId = accountId; }
 
     @Column(name = "customer_id")
     private Long customerId;

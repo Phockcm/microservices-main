@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS accounts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(160) UNIQUE,
+    phone VARCHAR(20) UNIQUE,
+    full_name VARCHAR(120) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,
+    role VARCHAR(16) NOT NULL DEFAULT 'Client'
+);

@@ -12,7 +12,7 @@ public class Assignment {
     private Long id;
 
     @NotNull(message = "deliveryId không được để trống")
-    @Column(name = "delivery_id", nullable = false)
+    @Column(name = "delivery_id", nullable = false, unique = true)
     private Long deliveryId;
 
     @Column(name = "tracking_code", nullable = false, length = 40)

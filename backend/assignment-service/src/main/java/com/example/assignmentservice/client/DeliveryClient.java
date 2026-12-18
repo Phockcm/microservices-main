@@ -17,6 +17,11 @@ public class DeliveryClient {
         this.restClient = builder.baseUrl(url).build();
     }
 
+    public boolean dispatch(Long id) {
+        return Boolean.TRUE.equals(restClient.post().uri("/internal/deliveries/{id}/dispatch", id)
+                .retrieve().body(Boolean.class));
+    }
+
     public DeliverySummaryResponse getById(Long id) {
         return restClient.get()
                 .uri("/api/deliveries/{id}", id)

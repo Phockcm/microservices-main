@@ -11,6 +11,11 @@ public class Driver {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "active_delivery_id", unique = true)
+    private Long activeDeliveryId;
+
+    public Long getActiveDeliveryId() { return activeDeliveryId; }
+
     @NotBlank(message = "Họ tên tài xế không được để trống")
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;

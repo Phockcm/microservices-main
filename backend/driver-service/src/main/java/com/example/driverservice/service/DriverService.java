@@ -68,6 +68,14 @@ public class DriverService {
         return toResponse(saved);
     }
 
+    public boolean claim(Long id, Long deliveryId) {
+        return driverRepository.claim(id, deliveryId) == 1;
+    }
+
+    public void release(Long id, Long deliveryId) {
+        driverRepository.release(id, deliveryId);
+    }
+
     public DriverResponse update(Long id, DriverRequest request) {
         Driver existing = driverRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài xế: " + id));
@@ -79,7 +87,7 @@ public class DriverService {
         }
         existing.setArea(request.area());
         if (request.status() != null && !request.status().isBlank()) {
-            existing.setStatus(request.status());
+            if (existing.getActiveDeliveryId() == null) existing.setStatus(request.status());
         }
         return toResponse(driverRepository.save(existing));
     }

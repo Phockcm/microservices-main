@@ -78,7 +78,10 @@ public class DeliveryService {
         return customerClient.getById(customerId);
     }
 
-    public List<DeliveryResponse> getAll(String status, String keyword) {
+    public List<DeliveryResponse> getAll(String status, String keyword, Long accountId) {
+        if (accountId != null) {
+            return deliveryRepository.findByAccountIdOrderByIdDesc(accountId).stream().map(this::toResponse).toList();
+        }
         List<Delivery> list = (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL"))
                 ? deliveryRepository.findByStatus(status.toUpperCase())
                 : deliveryRepository.findAll();
@@ -108,12 +111,12 @@ public class DeliveryService {
     }
 
     @Transactional
-    public DeliveryResponse create(DeliveryRequest request) {
+    public DeliveryResponse create(DeliveryRequest request, Long accountId) {
         String senderName = request.senderName();
         String senderPhone = request.senderPhone();
         String pickupAddress = request.pickupAddress();
 
-        if (request.customerId() != null) {
+        if (accountId == null && request.customerId() != null) {
             CustomerResponse customer = customerClient.getById(request.customerId());
             if (senderName == null || senderName.isBlank()) senderName = customer.name();
             if (senderPhone == null || senderPhone.isBlank()) senderPhone = customer.phone();
@@ -129,8 +132,9 @@ public class DeliveryService {
                 : request.serviceType().toUpperCase();
 
         Delivery delivery = new Delivery();
-        delivery.setCustomerId(request.customerId());
-        delivery.setTrackingCode("A1-2026-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        delivery.setAccountId(accountId);
+        delivery.setCustomerId(accountId == null ? request.customerId() : null);
+        delivery.setTrackingCode("A1-" + java.time.Year.now() + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase());
         delivery.setSenderName(senderName);
         delivery.setSenderPhone(senderPhone);
         delivery.setPickupAddress(pickupAddress);
@@ -140,16 +144,19 @@ public class DeliveryService {
         delivery.setPackageDesc(request.packageDesc());
         delivery.setWeightKg(request.weightKg());
         delivery.setServiceType(serviceType);
-        delivery.setShippingFee(request.shippingFee() != null ? request.shippingFee() : calculateFee(request.weightKg(), serviceType));
+        BigDecimal distance = request.distanceKm() == null ? BigDecimal.TEN : request.distanceKm();
+        BigDecimal extra = distance.subtract(BigDecimal.TEN).max(BigDecimal.ZERO)
+                .divide(BigDecimal.valueOf(5), 0, RoundingMode.CEILING).multiply(BigDecimal.valueOf(4000));
+        delivery.setShippingFee(calculateFee(request.weightKg(), serviceType).add(extra));
         delivery.setCodAmount(request.codAmount() != null ? request.codAmount() : BigDecimal.ZERO);
-        delivery.setStatus((request.status() == null || request.status().isBlank()) ? "PENDING" : request.status().toUpperCase());
+        delivery.setStatus(accountId != null || (request.status() == null || request.status().isBlank()) ? "PENDING" : request.status().toUpperCase());
         delivery.setCreatedAt(LocalDateTime.now().format(FORMATTER));
 
         delivery.getTrackingHistories().add(
                 new TrackingHistory(delivery, delivery.getStatus(), delivery.getPickupAddress(), "Đơn vận chuyển đã được khởi tạo")
         );
 
-        Delivery saved = deliveryRepository.save(delivery);
+        Delivery saved = deliveryRepository.saveAndFlush(delivery);
         log.info("Đã tạo vận đơn mới {} (ID={})", saved.getTrackingCode(), saved.getId());
 
         // Gửi sự kiện bất đồng bộ sang Assignment Service & Payment Service qua RabbitMQ
@@ -165,7 +172,7 @@ public class DeliveryService {
                     saved.getCodAmount()
             ));
         } catch (Exception ex) {
-            log.warn("Không thể gửi Message sang RabbitMQ cho đơn {}: {}", saved.getTrackingCode(), ex.getMessage());
+            throw new IllegalStateException("Chưa gửi được yêu cầu điều phối. Vui lòng thử lại.", ex);
         }
 
         return toResponse(saved);
@@ -176,6 +183,10 @@ public class DeliveryService {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy vận đơn: " + id));
         String oldStatus = existing.getStatus();
+        if (("IN_TRANSIT".equals(oldStatus) || "DELIVERED".equals(oldStatus))
+                && request.status() != null && !oldStatus.equals(request.status())) {
+            throw new IllegalStateException("Hãy hoàn tất đơn tại mục Điều phối.");
+        }
 
         if (request.customerId() != null) existing.setCustomerId(request.customerId());
         if (request.senderName() != null && !request.senderName().isBlank()) existing.setSenderName(request.senderName());
@@ -204,6 +215,7 @@ public class DeliveryService {
     public void delete(Long id) {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy vận đơn: " + id));
+        if ("IN_TRANSIT".equalsIgnoreCase(existing.getStatus())) throw new IllegalStateException("Không thể xóa đơn đang giao.");
         if ("DELIVERED".equalsIgnoreCase(existing.getStatus())) {
             throw new IllegalStateException("Không thể xóa đơn vận chuyển đã giao thành công (DELIVERED)");
         }

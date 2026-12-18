@@ -9,6 +9,7 @@
     "start": "powershell -ExecutionPolicy Bypass -File start-all.ps1",
     "stop": "powershell -ExecutionPolicy Bypass -File stop-all.ps1",
     "migrate": "node database/mysql-xampp/migrate.mjs",
+    "test": "node --test backend/check.test.mjs",
     "build": "npm --prefix frontend run build"
   }
 }

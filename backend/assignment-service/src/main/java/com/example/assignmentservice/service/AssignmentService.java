@@ -76,23 +76,32 @@ public class AssignmentService {
         if (!"AVAILABLE".equalsIgnoreCase(driver.status())) {
             throw new IllegalStateException("Tài xế " + driver.fullName() + " hiện không ở trạng thái AVAILABLE");
         }
-        if ("DELIVERED".equalsIgnoreCase(delivery.status()) || "CANCELLED".equalsIgnoreCase(delivery.status())) {
-            throw new IllegalStateException("Đơn hàng " + delivery.trackingCode() + " không thể phân công ở trạng thái " + delivery.status());
+        if (!"PENDING".equals(delivery.status())) {
+            throw new IllegalStateException("Đơn không còn chờ phân công.");
         }
-
-        Assignment a = new Assignment();
+        Assignment a = repository.findByDeliveryId(delivery.id()).stream().findFirst().orElseGet(Assignment::new);
+        if (a.getId() != null && !"WAITING_DRIVER".equals(a.getStatus())) {
+            throw new IllegalStateException("Đơn đã được phân công.");
+        }
         a.setDeliveryId(delivery.id());
-        a.setTrackingCode((req.trackingCode() != null && !req.trackingCode().isBlank())
-                ? req.trackingCode()
-                : delivery.trackingCode());
+        a.setTrackingCode(delivery.trackingCode());
         a.setDriverId(driver.id());
-        a.setDriverName((req.driverName() != null && !req.driverName().isBlank())
-                ? req.driverName()
-                : driver.fullName());
+        a.setDriverName(driver.fullName());
         a.setAssignedAt(LocalDateTime.now().format(FORMATTER));
-        a.setStatus((req.status() == null || req.status().isBlank()) ? "PICKED_UP" : req.status());
+        a.setStatus("PICKED_UP");
         a.setNote(req.note());
-        Assignment saved = repository.save(a);
+        Assignment saved = repository.saveAndFlush(a);
+        if (!driverClient.claim(driver.id(), delivery.id())) {
+            throw new IllegalStateException("Tài xế vừa nhận đơn khác.");
+        }
+        try {
+            if (!deliveryClient.dispatch(delivery.id())) {
+                throw new IllegalStateException("Đơn không còn chờ phân công.");
+            }
+        } catch (RuntimeException ex) {
+            driverClient.release(driver.id(), delivery.id());
+            throw ex;
+        }
         log.info("Đã phân công tài xế {} cho đơn {}", saved.getDriverName(), saved.getTrackingCode());
         return toResponse(saved);
     }
@@ -102,7 +111,7 @@ public class AssignmentService {
      */
     @Transactional
     public AssignmentResponse complete(Long id, String note) {
-        Assignment existing = repository.findById(id)
+        Assignment existing = repository.findLockedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
 
         if ("COMPLETED".equalsIgnoreCase(existing.getStatus())) {
@@ -111,6 +120,9 @@ public class AssignmentService {
 
         // Kiểm tra lại thông tin đơn hàng qua RestClient trước khi xác nhận hoàn tất
         DeliverySummaryResponse delivery = deliveryClient.getById(existing.getDeliveryId());
+        if (existing.getDriverId() <= 0 || !"IN_TRANSIT".equals(delivery.status())) {
+            throw new IllegalStateException("Đơn chưa được giao cho tài xế.");
+        }
         existing.setStatus("COMPLETED");
         if (note != null && !note.isBlank()) {
             existing.setNote(note);
@@ -130,7 +142,7 @@ public class AssignmentService {
                     saved.getNote()
             ));
         } catch (Exception ex) {
-            log.warn("Không thể gửi sự kiện delivery.completed sang RabbitMQ: {}", ex.getMessage());
+            throw new IllegalStateException("Không thể xác nhận giao hàng. Vui lòng thử lại.", ex);
         }
 
         return toResponse(saved);
@@ -139,16 +151,18 @@ public class AssignmentService {
     public AssignmentResponse update(Long id, AssignmentRequest req) {
         Assignment existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
-        if (req.status() != null && !req.status().isBlank()) existing.setStatus(req.status());
-        if (req.note() != null) existing.setNote(req.note());
-        if (req.driverId() != null) existing.setDriverId(req.driverId());
-        if (req.driverName() != null) existing.setDriverName(req.driverName());
+        if (!existing.getDriverId().equals(req.driverId()) || !existing.getDeliveryId().equals(req.deliveryId())
+                || (req.status() != null && !existing.getStatus().equals(req.status()))) {
+            throw new IllegalStateException("Không thể thay đổi liên kết phân công trực tiếp.");
+        }
+        existing.setNote(req.note());
         return toResponse(repository.save(existing));
     }
 
     public void delete(Long id) {
         Assignment existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phân công: " + id));
+        if (!"WAITING_DRIVER".equals(existing.getStatus())) throw new IllegalStateException("Không thể xóa phân công đã nhận.");
         repository.delete(existing);
     }
 }

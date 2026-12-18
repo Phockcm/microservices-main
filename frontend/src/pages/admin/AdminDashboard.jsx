@@ -44,9 +44,7 @@ const EMPTY_CUSTOMER = {
 export default function AdminDashboard({
 	data,
 	health,
-	apiMode,
 	onRefresh,
-	onResetDemo,
 	notify
 }) {
 	const [activeTab, setActiveTab] = useState('deliveries');
@@ -117,10 +115,10 @@ export default function AdminDashboard({
 		try {
 			setLoadingAction(true);
 			if (deliveryModal.id) {
-				await deliveryService.update(deliveryModal.id, payload, apiMode);
+				await deliveryService.update(deliveryModal.id, payload);
 				notify(`Đã cập nhật vận đơn #${deliveryModal.id}`);
 			} else {
-				await deliveryService.create(payload, apiMode);
+				await deliveryService.create(payload);
 				notify('Đã tạo đơn vận chuyển mới');
 			}
 			setDeliveryModal(null);
@@ -139,7 +137,7 @@ export default function AdminDashboard({
 		}
 		if (!window.confirm(`Xóa đơn vận chuyển ${d.trackingCode || '#' + d.id}?`)) return;
 		try {
-			await deliveryService.remove(d.id, apiMode);
+			await deliveryService.remove(d.id);
 			notify(`Đã xóa vận đơn #${d.id}`);
 			await onRefresh();
 		} catch (err) {
@@ -153,10 +151,10 @@ export default function AdminDashboard({
 		try {
 			setLoadingAction(true);
 			if (driverModal.id) {
-				await driverService.update(driverModal.id, driverModal, apiMode);
+				await driverService.update(driverModal.id, driverModal);
 				notify(`Đã cập nhật tài xế #${driverModal.id}`);
 			} else {
-				await driverService.create(driverModal, apiMode);
+				await driverService.create(driverModal);
 				notify('Đã thêm tài xế mới');
 			}
 			setDriverModal(null);
@@ -175,7 +173,7 @@ export default function AdminDashboard({
 		}
 		if (!window.confirm(`Xóa tài xế ${d.fullName}?`)) return;
 		try {
-			await driverService.remove(d.id, apiMode);
+			await driverService.remove(d.id);
 			notify(`Đã xóa tài xế #${d.id}`);
 			await onRefresh();
 		} catch (err) {
@@ -189,10 +187,10 @@ export default function AdminDashboard({
 		try {
 			setLoadingAction(true);
 			if (customerModal.id) {
-				await customerService.update(customerModal.id, customerModal, apiMode);
+				await customerService.update(customerModal.id, customerModal);
 				notify(`Đã cập nhật khách hàng #${customerModal.id}`);
 			} else {
-				await customerService.create(customerModal, apiMode);
+				await customerService.create(customerModal);
 				notify('Đã thêm khách hàng mới');
 			}
 			setCustomerModal(null);
@@ -207,7 +205,7 @@ export default function AdminDashboard({
 	async function deleteCustomer(c) {
 		if (!window.confirm(`Xóa khách hàng ${c.name}?`)) return;
 		try {
-			await customerService.remove(c.id, apiMode);
+			await customerService.remove(c.id);
 			notify(`Đã xóa khách hàng #${c.id}`);
 			await onRefresh();
 		} catch (err) {
@@ -237,10 +235,7 @@ export default function AdminDashboard({
 					status: 'PICKED_UP',
 					note: assignNote || 'Đã phân công giao hàng'
 				},
-				apiMode
 			);
-			await deliveryService.update(delId, { ...delivery, status: 'IN_TRANSIT' }, apiMode);
-			await driverService.update(drvId, { ...driver, status: 'BUSY' }, apiMode);
 			setAssignNote('');
 			notify(`Đã phân công ${driver.fullName} giao đơn ${delivery.trackingCode}`);
 			await onRefresh();
@@ -252,20 +247,13 @@ export default function AdminDashboard({
 	}
 
 	async function completeAssignment(asg) {
-		const delivery = deliveries.find((d) => Number(d.id) === Number(asg.deliveryId));
-		const driver = drivers.find((d) => Number(d.id) === Number(asg.driverId));
 		try {
 			setLoadingAction(true);
-			const res = await assignmentService.complete(asg.id, 'Khách đã ký nhận hàng (POD)', apiMode);
-			// Ở chế độ Demo local, đồng bộ thêm delivery & driver trong localStorage
-			// Ở chế độ Live API, RabbitMQ Consumer trên delivery-service & driver-service tự xử lý bất đồng bộ!
-			if (res.source === 'demo') {
-				if (delivery) {
-					await deliveryService.update(delivery.id, { ...delivery, status: 'DELIVERED' }, apiMode);
-				}
-				if (driver) {
-					await driverService.update(driver.id, { ...driver, status: 'AVAILABLE' }, apiMode);
-				}
+			await assignmentService.complete(asg.id, 'Khách đã ký nhận hàng (POD)');
+			for (let i = 0; i < 5; i++) {
+				const result = await deliveryService.getById(asg.deliveryId);
+				if (result.data.status === 'DELIVERED') break;
+				await new Promise(resolve => setTimeout(resolve, 300));
 			}
 			notify(`Đơn ${asg.trackingCode} đã hoàn tất giao hàng (RestClient + RabbitMQ)!`);
 			await onRefresh();
@@ -278,7 +266,7 @@ export default function AdminDashboard({
 
 	async function settlePayment(pay) {
 		try {
-			await paymentService.update(pay.id, { ...pay, status: 'SETTLED' }, apiMode);
+			await paymentService.update(pay.id, { ...pay, status: 'SETTLED' });
 			notify(`Đã đối soát COD cho đơn ${pay.trackingCode}`);
 			await onRefresh();
 		} catch (err) {
@@ -349,14 +337,7 @@ export default function AdminDashboard({
 							);
 						})}
 					</div>
-					<button
-						type="button"
-						className="button button--secondary button--sm button--full"
-						style={{ marginTop: '0.85rem' }}
-						onClick={onResetDemo}
-					>
-						Khôi phục dữ liệu mẫu
-					</button>
+
 				</div>
 			</aside>
 
@@ -748,7 +729,7 @@ export default function AdminDashboard({
 													<td>{a.note || '—'}</td>
 													<td><StatusBadge status={a.status} /></td>
 													<td>
-														{a.status !== 'COMPLETED' ? (
+														{a.status === 'WAITING_DRIVER' ? 'Chờ tài xế' : a.status !== 'COMPLETED' ? (
 															<button
 																type="button"
 																className="btn-micro"

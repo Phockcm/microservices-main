@@ -8,7 +8,7 @@ $env:ERLANG_HOME = 'D:\DevTools\erlang'
 $env:RABBITMQ_HOME = 'D:\DevTools\rabbitmq'
 $env:PATH = "D:\DevTools\jdk-21\bin;D:\DevTools\maven\bin;D:\DevTools\nodejs;D:\DevTools\erlang\bin;D:\DevTools\rabbitmq\sbin;$env:PATH"
 
-$startedPorts = New-Object System.Collections.Generic.List[int]
+$startedApps = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
 
 function Test-Port([int]$port) {
     return $null -ne (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
@@ -22,16 +22,6 @@ function Wait-Port([int]$port, [int]$maxSec = 15) {
     return $false
 }
 
-function Stop-ByPorts([int[]]$ports) {
-    foreach ($p in $ports) {
-        $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
-        foreach ($c in $conns) {
-            try {
-                Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
-            } catch {}
-        }
-    }
-}
 
 try {
     Write-Host ""
@@ -50,29 +40,35 @@ try {
         Write-Host "[1/4] MySQL XAMPP (:3306) đã sẵn sàng." -ForegroundColor Green
     }
 
-    # Tự động nạp 5 database nếu chưa có driver_db
-    if ((Test-Port 3306) -and (Test-Path "E:\xampp\mysql\bin\mysql.exe")) {
-        $hasDb = & "E:\xampp\mysql\bin\mysql.exe" -h 127.0.0.1 -P 3306 -u root -N -s -e "SHOW DATABASES LIKE 'driver_db';" 2>$null
-        if (-not $hasDb) {
-            Write-Host "      Chưa có database, đang chạy migrate tự động..." -ForegroundColor Yellow
-            & node (Join-Path $rootDir "database\mysql-xampp\migrate.mjs")
-        }
-    }
+    # Spring Boot creates missing schemas. Never import the sample dataset on startup.
 
     # 2. RabbitMQ
     if (-not (Test-Port 5672)) {
         Write-Host "[2/4] Đang bật RabbitMQ Server (:5672 / :15672)..." -ForegroundColor Yellow
         Start-Process -FilePath "cmd.exe" -ArgumentList "/c D:\DevTools\rabbitmq\sbin\rabbitmq-server.bat" -WindowStyle Hidden
         [void](Wait-Port 5672 20)
-        $startedPorts.Add(5672)
-        $startedPorts.Add(15672)
+        # Leave shared RabbitMQ running when the UI exits.
     } else {
         Write-Host "[2/4] RabbitMQ (:5672) đã sẵn sàng." -ForegroundColor Green
     }
 
-    # 3. 8 Spring Boot services
-    Write-Host "[3/4] Đang khởi động 8 Spring Boot services (8761, 8888, 8081-8085, 8080) ở chế độ nền..." -ForegroundColor Yellow
     . (Join-Path $rootDir "backend\services.ps1")
+    foreach ($port in @($services.Port) + 5173) {
+        if (Test-Port $port) { throw "Port $port already in use. Stop the previous instance first." }
+    }
+    if (!(Test-Port 3306) -or !(Test-Port 5672)) { throw 'MySQL or RabbitMQ unavailable' }
+    if (!(Test-Path "$rootDir\frontend\node_modules")) {
+        & npm.cmd --prefix "$rootDir\frontend" ci
+        if ($LASTEXITCODE) { throw 'npm ci failed' }
+    }
+    & mvn.cmd -q -f "$rootDir\backend\pom.xml" package
+    if ($LASTEXITCODE) { throw 'Maven build failed' }
+    $credential = Join-Path $env:LOCALAPPDATA 'A1Express\admin.txt'
+    if (!$env:A1_ADMIN_PASSWORD -and !(Test-Path $credential)) {
+        New-Item -ItemType Directory -Force (Split-Path $credential) | Out-Null
+        [IO.File]::WriteAllText($credential, [guid]::NewGuid().ToString('N'))
+    }
+    Write-Host "[3/4] Đang khởi động 8 Spring Boot services (8761, 8888, 8081-8085, 8080) ở chế độ nền..." -ForegroundColor Yellow
 
     foreach ($svc in $services) {
         if (-not (Test-Port $svc.Port)) {
@@ -82,25 +78,47 @@ try {
             $outLog = Join-Path $logDir "console.log"
             $errLog = Join-Path $logDir "console-err.log"
 
-            Start-Process -FilePath "D:\DevTools\maven\bin\mvn.cmd" `
-                -ArgumentList "spring-boot:run" `
+            $initialPassword = $env:A1_ADMIN_PASSWORD
+            if ($svc.Name -eq 'api-gateway' -and !$initialPassword) {
+                $env:A1_ADMIN_PASSWORD = [IO.File]::ReadAllText($credential).Trim()
+                Write-Host "Admin: admin (initial password: $credential)"
+            }
+            $app = Start-Process -FilePath "java.exe" -PassThru -ErrorAction Stop `
+                -ArgumentList "-Xmx256m -XX:ActiveProcessorCount=2 -jar target/$($svc.Name)-0.0.1-SNAPSHOT.jar" `
                 -WorkingDirectory $svcPath `
                 -RedirectStandardOutput $outLog `
                 -RedirectStandardError $errLog `
                 -WindowStyle Hidden
 
-            $startedPorts.Add($svc.Port)
+            $env:A1_ADMIN_PASSWORD = $initialPassword
+            $startedApps.Add($app)
             Write-Host "      -> $($svc.Name) (:$($svc.Port))" -ForegroundColor DarkCyan
-            Start-Sleep -Seconds 2
+            Start-Sleep -Milliseconds 350
         } else {
             Write-Host "      -> $($svc.Name) (:$($svc.Port)) đã chạy sẵn." -ForegroundColor Green
         }
         if ($svc.Name -eq 'config-server') { Wait-LabInfrastructure }
     }
 
+    foreach ($svc in $services) {
+        if (!(Wait-Port $svc.Port 90)) { throw "Check backend/$($svc.Name)/logs/console.log" }
+    }
+    $ready = $false
+    for ($i = 0; $i -lt 45; $i++) {
+        try {
+            $apps = (Invoke-RestMethod http://127.0.0.1:8761/eureka/apps -Headers @{Accept='application/json'} -TimeoutSec 3).applications.application
+            $missing = $services | Where-Object { $_.Port -in 8081..8085 -and $_.Name -notin $apps.name }
+            if (!$missing) {
+                Invoke-RestMethod http://127.0.0.1:8080/api/test/driver -TimeoutSec 4 -ErrorAction Stop | Out-Null
+                $ready = $true
+                break
+            }
+        } catch {}
+        Start-Sleep 2
+    }
+    if (!$ready) { throw 'Gateway or Eureka not ready. Check backend logs.' }
     # 4. Frontend (chạy foreground để Ctrl+C dừng toàn bộ)
     Write-Host "[4/4] Đang khởi động Frontend Vite (:5173)..." -ForegroundColor Cyan
-    Write-Host "      (Các Backend đang boot mất ~10-20s. Nhấn Ctrl+C để dừng toàn bộ hệ thống)" -ForegroundColor DarkGray
     Write-Host ""
 
     & "D:\DevTools\nodejs\npm.cmd" --prefix (Join-Path $rootDir "frontend") run dev
@@ -108,6 +126,8 @@ try {
 finally {
     Write-Host ""
     Write-Host "=== Đang dừng các Microservices & Frontend... ===" -ForegroundColor Yellow
-    Stop-ByPorts $startedPorts
-    Write-Host "Đã dừng sạch toàn bộ tiến trình." -ForegroundColor Green
+    foreach ($app in $startedApps) {
+        if (!$app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+    }
+    Write-Host "Đã dừng ứng dụng. MySQL và RabbitMQ vẫn sẵn sàng." -ForegroundColor Green
 }

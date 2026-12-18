@@ -35,7 +35,8 @@ public record DeliveryRequest(
         @Positive(message = "Khối lượng phải lớn hơn 0")
         BigDecimal weightKg,
 
-        String serviceType,
+        @Pattern(regexp = "STANDARD|EXPRESS") String serviceType,
+        @Positive @Max(10000) BigDecimal distanceKm,
 
         @PositiveOrZero(message = "Cước phí không được âm")
         BigDecimal shippingFee,

@@ -21,6 +21,16 @@ public class DriverClient {
         this.restClient = builder.baseUrl(url).build();
     }
 
+    public boolean claim(Long id, Long deliveryId) {
+        return Boolean.TRUE.equals(restClient.post().uri("/internal/drivers/{id}/deliveries/{deliveryId}", id, deliveryId)
+                .retrieve().body(Boolean.class));
+    }
+
+    public void release(Long id, Long deliveryId) {
+        restClient.delete().uri("/internal/drivers/{id}/deliveries/{deliveryId}", id, deliveryId)
+                .retrieve().toBodilessEntity();
+    }
+
     public String getInstance() {
         return restClient.get().uri("/api/drivers/instance").retrieve().body(String.class);
     }
