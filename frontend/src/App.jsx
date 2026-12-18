@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AppRoutes from './routes/AppRoutes';
 import { checkServiceHealth, resetDemoData, SERVICES } from './services/api';
 import { assignmentService } from './services/assignmentService';
-import { getCurrentUser, loginMock } from './services/authService';
+import { getCurrentUser, loginWithCredentials, logoutMock, registerCustomerAccount } from './services/authService';
 import { customerService } from './services/customerService';
 import { deliveryService } from './services/deliveryService';
 import { driverService } from './services/driverService';
@@ -73,11 +73,24 @@ export default function App() {
 		notify('Đã khôi phục dữ liệu mẫu');
 	}
 
-	function handleLoginUser(username) {
-		const user = loginMock(username);
+	function handleLogin(identifier, password) {
+		const user = loginWithCredentials(identifier, password);
 		setCurrentUser(user);
-		notify(`Đã chuyển sang tài khoản [${user.role}] ${user.fullName}`);
+		notify(`Đăng nhập thành công: ${user.fullName} (${user.role})`);
 		return user;
+	}
+
+	function handleRegister(payload) {
+		const user = registerCustomerAccount(payload);
+		setCurrentUser(user);
+		notify(`Tạo tài khoản thành công! Chào mừng ${user.fullName}`);
+		return user;
+	}
+
+	function handleLogout() {
+		logoutMock();
+		setCurrentUser(null);
+		notify('Đã đăng xuất khỏi hệ thống');
 	}
 
 	return (
@@ -89,7 +102,9 @@ export default function App() {
 				apiMode={apiMode}
 				setApiMode={setApiMode}
 				currentUser={currentUser}
-				onLoginUser={handleLoginUser}
+				onLogin={handleLogin}
+				onRegister={handleRegister}
+				onLogout={handleLogout}
 				onRefresh={refreshAll}
 				onResetDemo={handleResetDemo}
 				onCheckHealth={async () => {

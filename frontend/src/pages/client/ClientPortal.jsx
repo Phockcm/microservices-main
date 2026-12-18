@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import HeroParticles from '../../components/HeroParticles';
 import StatusBadge from '../../components/StatusBadge';
 import { calcShippingFee, formatVND } from '../../services/api';
@@ -27,10 +27,27 @@ const INITIAL_FORM = {
 	codAmount: 0
 };
 
-export default function ClientPortal({ deliveries, customers = [], dataSource, apiMode, onRefresh, notify }) {
+export default function ClientPortal({ deliveries, customers = [], dataSource, apiMode, currentUser, onRefresh, notify }) {
 	const [trackInput, setTrackInput] = useState('');
 	const [trackedOrder, setTrackedOrder] = useState(undefined);
 	const [form, setForm] = useState(INITIAL_FORM);
+
+	useEffect(() => {
+		if (!currentUser || currentUser.role !== 'Client') return;
+		setForm((prev) => {
+			if (prev.senderName || prev.senderPhone) return prev;
+			const matched = customers.find(
+				(c) => c.phone === currentUser.phone || c.name === currentUser.fullName
+			);
+			return {
+				...prev,
+				customerId: matched ? matched.id : prev.customerId,
+				senderName: currentUser.fullName || prev.senderName,
+				senderPhone: currentUser.phone || prev.senderPhone,
+				pickupAddress: matched?.defaultAddress || prev.pickupAddress
+			};
+		});
+	}, [currentUser, customers]);
 
 	const estimatedFee = useMemo(
 		() => calcShippingFee(form.weightKg, form.serviceType, form.distanceKm),

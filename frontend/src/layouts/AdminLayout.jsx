@@ -1,7 +1,9 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 
-export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, currentUser }) {
+export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, currentUser, onLogout }) {
+	const navigate = useNavigate();
+
 	return (
 		<div className="page portal-admin" id="top">
 			<header className="site-header site-header--admin">
@@ -17,13 +19,12 @@ export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, curren
 
 						<div className="header-tools">
 							<ThemeToggle />
-							<Link
-								to="/login"
+							<span
 								className="badge badge--outline-light badge--md"
-								title="Đổi tài khoản giả lập (Mock Auth)"
+								title={`Tài khoản: ${currentUser?.username}`}
 							>
 								{currentUser?.role}: {currentUser?.fullName}
-							</Link>
+							</span>
 							<select
 								aria-label="Chế độ kết nối API"
 								className="input-inline mono"
@@ -49,6 +50,16 @@ export default function AdminLayout({ apiMode, setApiMode, onCheckHealth, curren
 							<Link to="/" className="button button--accent button--sm">
 								← Trang Khách Hàng
 							</Link>
+							<button
+								type="button"
+								className="button button--outline-light button--sm"
+								onClick={() => {
+									onLogout();
+									navigate('/login');
+								}}
+							>
+								Đăng xuất
+							</button>
 						</div>
 					</div>
 				</nav>

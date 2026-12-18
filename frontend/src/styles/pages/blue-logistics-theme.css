@@ -12,6 +12,7 @@
 
 /* ── Global Dot-Grid Backdrop & Dark Mode Tokens ───────────────────────── */
 body {
+	min-height: 100dvh;
 	background-color: var(--color-canvas);
 	background-image: radial-gradient(rgb(37 99 235 / 0.085) 1px, transparent 1px);
 	background-size: 18px 18px;
@@ -511,7 +512,13 @@ body {
 .header-tools .input-inline {
 	padding-inline: 0.65rem 1.5rem;
 	font-size: 0.75rem;
-	max-width: 13.5rem;
+	max-width: 12rem;
+}
+
+.header-tools .badge {
+	max-width: 12.5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 @media (width < 72rem) {
@@ -669,9 +676,9 @@ html {
 	min-height: calc(100dvh - var(--header-height));
 }
 
-@media (width >= 68rem) {
+@media (width >= 60rem) {
 	.admin-workspace {
-		grid-template-columns: 17.5rem minmax(0, 1fr);
+		grid-template-columns: 17rem minmax(0, 1fr);
 	}
 }
 
@@ -685,7 +692,7 @@ html {
 	gap: 1.5rem;
 }
 
-@media (width >= 68rem) {
+@media (width >= 60rem) {
 	.admin-sidebar {
 		border-bottom: 0;
 		border-right: 1.5px solid var(--color-line);
@@ -712,7 +719,7 @@ html {
 	gap: 0.45rem;
 }
 
-@media (width >= 68rem) {
+@media (width >= 60rem) {
 	.admin-sidebar__nav {
 		grid-template-columns: 1fr;
 	}
@@ -964,5 +971,114 @@ html {
 .admin-content-body {
 	min-width: 0;
 }
+
+/* ── Auth Page (Login / Register Tabs & Alerts) ────────────────────────── */
+.auth-tabs {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 0.35rem;
+	padding: 0.3rem;
+	border-radius: 9px;
+	background: var(--color-canvas-2);
+	border: 1px solid var(--color-line);
+	margin-bottom: 1.25rem;
+}
+
+.auth-tab {
+	border: 0;
+	background: transparent;
+	border-radius: 6px;
+	padding: 0.55rem 0.75rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: var(--color-ink-3);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: all 150ms ease;
+}
+
+.auth-tab.is-active {
+	background: var(--color-surface);
+	color: var(--color-signal-bright);
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+}
+
+.auth-alert {
+	padding: 0.75rem 0.9rem;
+	border-radius: 8px;
+	font-size: 0.84rem;
+	line-height: 1.45;
+	margin-bottom: 1rem;
+	border: 1.5px solid transparent;
+}
+
+.auth-alert--error {
+	background: var(--color-danger-tint);
+	color: var(--color-danger);
+	border-color: rgba(220, 38, 38, 0.3);
+}
+
+.auth-alert--info {
+	background: var(--color-signal-tint);
+	color: var(--color-signal-bright);
+	border-color: rgba(37, 99, 235, 0.3);
+}
+
+.auth-current-box {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.75rem 0.9rem;
+	border-radius: 8px;
+	background: var(--color-canvas);
+	border: 1.5px solid var(--color-line);
+	margin-bottom: 1rem;
+}
+
+.auth-current-box .button {
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.auth-quick {
+	margin-top: 1.5rem;
+	padding-top: 1.1rem;
+	border-top: 1px dashed var(--color-line);
+}
+
+.auth-quick__title {
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: var(--color-ink-3);
+	margin-bottom: 0.6rem;
+}
+
+.auth-quick__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.auth-quick__chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.35rem 0.65rem;
+	border-radius: 7px;
+	border: 1px solid var(--color-line);
+	background: var(--color-canvas);
+	color: var(--color-ink-2);
+	font-size: 0.76rem;
+	cursor: pointer;
+	transition: all 140ms ease;
+}
+
+.auth-quick__chip:hover {
+	border-color: #38bdf8;
+	background: var(--color-signal-tint);
+	color: var(--color-signal-bright);
+}
+
 
 
